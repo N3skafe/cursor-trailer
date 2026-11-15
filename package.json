@@ -1,0 +1,43 @@
+{
+  "name": "noah-memory-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Unofficial Windows helper for project noah. Not a Cursor product.",
+  "type": "module",
+  "engines": {
+    "node": "24.16.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "tsc -b --pretty false",
+    "typecheck": "tsc -b --pretty false && tsc -p tsconfig.tests.json --noEmit --pretty false",
+    "lint": "eslint .",
+    "test:unit": "node ./scripts/run-tests.mjs",
+    "test": "npm run build && npm run typecheck && npm run lint && npm run test:unit",
+    "probe:hook": "node ./src/hook-probe.ts",
+    "probe:mcp": "node ./src/mcp-probe-server.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@noah/client": "0.1.0",
+    "@noah/core": "0.1.0",
+    "@noah/protocol": "0.1.0",
+    "@noah/worker": "0.1.0",
+    "@types/node": "24.19.2",
+    "eslint": "10.15.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.2"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261113.1": true
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "hook_event_name": "afterAgentThought",
+  "text": "THOUGHT_BODY_MARKER",
+  "duration_ms": 5,
+  "user_email": "EMAIL_MARKER_person@example.test"
+}

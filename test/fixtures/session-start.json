@@ -1,0 +1,13 @@
+{
+  "conversation_id": "conv-probe",
+  "generation_id": "gen-probe",
+  "model": "probe-model",
+  "hook_event_name": "sessionStart",
+  "cursor_version": "3.29.15",
+  "workspace_roots": ["D:\\작업\\cursor trailer"],
+  "user_email": null,
+  "transcript_path": null,
+  "session_id": "session-probe",
+  "is_background_agent": false,
+  "composer_mode": "agent"
+}

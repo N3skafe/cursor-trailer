@@ -1,0 +1,12 @@
+{
+  "conversation_id": "conv-probe",
+  "generation_id": "gen-probe",
+  "model": "probe-model",
+  "hook_event_name": "stop",
+  "cursor_version": "3.29.15",
+  "workspace_roots": ["D:\\작업\\cursor trailer"],
+  "user_email": "EMAIL_MARKER_person@example.test",
+  "transcript_path": null,
+  "status": "completed",
+  "loop_count": 0
+}

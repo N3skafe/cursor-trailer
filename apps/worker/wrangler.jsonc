@@ -1,0 +1,46 @@
+{
+  // Local and production database ids below are placeholders.
+  // They are not provisioned remote D1 databases.
+  // Do not run wrangler deploy, and do not run wrangler d1 without --local,
+  // until the production id is replaced after an approved wrangler d1 create.
+  "name": "noah-memory-bridge-worker",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-11-15",
+  "workers_dev": false,
+  "upload_source_maps": false,
+  "observability": {
+    "enabled": false,
+    "logs": {
+      "invocation_logs": false
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "noah-local-test",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "env": {
+    "production": {
+      "name": "noah-memory-bridge-worker-prod",
+      "workers_dev": false,
+      "upload_source_maps": false,
+      "observability": {
+        "enabled": false,
+        "logs": {
+          "invocation_logs": false
+        }
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "noah-prod",
+          "database_id": "00000000-0000-4000-8000-000000000002",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
+}

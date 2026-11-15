@@ -1,0 +1,17 @@
+{
+  "conversation_id": "conv-probe",
+  "generation_id": "gen-probe",
+  "model": "probe-model",
+  "hook_event_name": "beforeSubmitPrompt",
+  "cursor_version": "3.29.15",
+  "workspace_roots": ["D:\\작업\\cursor trailer"],
+  "user_email": "EMAIL_MARKER_person@example.test",
+  "transcript_path": "D:\\작업\\cursor trailer\\transcript.txt",
+  "prompt": "PROMPT_BODY_MARKER",
+  "attachments": [
+    {
+      "type": "file",
+      "file_path": "D:\\작업\\첨부-PATH_MARKER.txt"
+    }
+  ]
+}
