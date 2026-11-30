@@ -334,6 +334,6 @@ export async function memoryStatus(input: {
     code,
     selected_file_sha256: file !== null && file.ok ? file.sha256 : null,
     selected_file_error: file !== null && !file.ok ? file.reason : null,
-    note: "This means a record was returned to the agent. It does not mean the agent understood it.",
+    note: "returned_to_agent means status JSON was returned. It does not mean the agent understood it. sync_stale true with unsent>0 means upload is pending, not that Hook collection failed. After sync once, unsent should be 0 and sync_stale should clear once last_server_check_at is fresh.",
   });
 }

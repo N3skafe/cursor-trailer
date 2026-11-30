@@ -23,7 +23,8 @@
   "env": {
     "production": {
       "name": "noah-memory-bridge-worker-prod",
-      "workers_dev": false,
+      "workers_dev": true,
+      "preview_urls": false,
       "upload_source_maps": false,
       "observability": {
         "enabled": false,

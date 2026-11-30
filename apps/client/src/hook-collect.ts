@@ -63,16 +63,16 @@ function allowResponse(kind: string, hint: string | null): Record<string, unknow
 
 function sessionHint(reason: "not_opted_in" | "ambiguous_workspace" | null, taskSelected: boolean, unsent: number | null): string {
   const pending = unsent === null
-    ? "Unsent local events were not counted. No network sync was attempted."
-    : `Unsent local events: ${unsent}. No network sync was attempted.`;
+    ? "Pending upload count was unavailable. Hooks never upload by themselves."
+    : `Pending upload (local ciphertext waiting): ${unsent}. Hooks never upload by themselves; pending>0 is normal until sync once or a scheduled sync runs, and it is not a collection failure.`;
   if (reason === "ambiguous_workspace") {
-    return `Local status: more than one opted-in project matches this workspace, so collection is paused. ${pending} This is not a guarantee that memory was injected. Use the local MCP memory tool if you need prior context.`;
+    return `Local memory bridge: multiple opted-in projects match this workspace, so collection is paused. ${pending} Use MCP memory_recall or memory_search for prior text. This hint does not mean memory was injected.`;
   }
   if (reason === "not_opted_in") {
-    return `Local status: this workspace is not an opted-in project. Memory was not injected. ${pending}`;
+    return `Local memory bridge: this workspace is not opted in, so prompts are not stored. ${pending} This hint does not mean memory was injected.`;
   }
   const task = taskSelected ? "a task is selected" : "no task is selected";
-  return `Local status: one opted-in project is selected and ${task}. ${pending} This hint is not a guarantee that the latest memory was injected. Use the local MCP memory tool to look up context.`;
+  return `Local memory bridge: opted in and collecting (${task}). ${pending} Use MCP memory_recall or memory_search for prior text. This hint does not mean memory was injected.`;
 }
 
 function localUnsent(directory: string, vaultId: string): number | null {

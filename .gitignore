@@ -3,3 +3,20 @@ node_modules/
 dist/
 .wrangler/
 apps/worker/.local-d1/
+
+# Env and Wrangler local secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Device secrets and provisioning artifacts (LOCALAPPDATA copies must not land in git)
+*.dpapi
+device-secrets.dpapi
+*-token.txt
+*-token-hash.txt
+*-recovery.txt
+*-key-backup.json
+CursorMemoryBridge*
+noah-device-register.sql

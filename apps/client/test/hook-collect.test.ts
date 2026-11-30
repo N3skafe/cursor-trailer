@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { once } from "node:events";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   canonicalizeProjectPath,
   collectHook,
@@ -20,6 +20,7 @@ import {
   planHookInstall,
   recordCheckpoint,
   registerProject,
+  resolveCollectionTarget,
   restoreFallback,
   runCli,
   runHookEntry,
@@ -71,6 +72,45 @@ function hookPayload(root: string, extra: Record<string, unknown>): Record<strin
     ...extra,
   };
 }
+
+test("Cursor Windows workspace_roots with leading slash or file URL still opt in", async () => {
+  const directory = await tempDir();
+  const project = path.join(directory, "cursor trailer");
+  mkdirSync(project);
+  try {
+    const store = memoryStore();
+    const registered = await registerProject({ store, directory, projectPath: project });
+    assert.equal(registered.ok, true);
+    if (!registered.ok) return;
+    const mapped = await loadProjectPathMap(store, directory);
+    assert.equal(mapped.ok, true);
+    if (!mapped.ok) return;
+    const drivePath = project.replace(/\\/g, "/");
+    const leadingSlash = `/${drivePath}`;
+    const asFileUrl = pathToFileURL(project).href;
+    const slashCanonical = canonicalizeProjectPath(leadingSlash);
+    const fileCanonical = canonicalizeProjectPath(asFileUrl);
+    assert.equal(slashCanonical.ok, true);
+    assert.equal(fileCanonical.ok, true);
+    if (!slashCanonical.ok || !fileCanonical.ok) return;
+    assert.equal(slashCanonical.path.toLowerCase(), registered.path.toLowerCase());
+    assert.equal(fileCanonical.path.toLowerCase(), registered.path.toLowerCase());
+    const slashTarget = resolveCollectionTarget([leadingSlash], mapped.entries);
+    const fileTarget = resolveCollectionTarget([asFileUrl], mapped.entries);
+    assert.equal(slashTarget.ok, true);
+    assert.equal(fileTarget.ok, true);
+    const session = await collectHook({
+      payload: hookPayload(leadingSlash, { hook_event_name: "sessionStart" }),
+      directory,
+      secrets: secrets(),
+      entries: mapped.entries,
+    });
+    assert.equal(session.warning, null);
+    assert.match(String(session.response.additional_context ?? ""), /opted in and collecting/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 
 test("project paths collapse junctions, case, and trailing separators", async () => {
   const directory = await tempDir();
@@ -208,7 +248,7 @@ test("hook fixtures skip unregistered projects, ambiguous roots, secrets, and du
       payload: hookPayload(project, { hook_event_name: "sessionStart" }),
     });
     assert.equal(typeof started.response.additional_context, "string");
-    assert.equal(String(started.response.additional_context).includes("not a guarantee"), true);
+    assert.equal(String(started.response.additional_context).includes("does not mean memory was injected"), true);
     assert.equal(String(started.response.additional_context).includes(project), false);
     const invalid = await collectHook({ directory, secrets: device, entries: loaded.entries, payload: "not-json" });
     assert.deepEqual(invalid.response, {});

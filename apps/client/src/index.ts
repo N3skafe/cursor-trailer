@@ -21,7 +21,7 @@ export { recordCheckpoint, restoreFallback } from "./checkpoint.js";
 export type { CheckpointInput } from "./checkpoint.js";
 export { planHookInstall, OWNED_HOOK_MARKER } from "./hooks-plan.js";
 export { registerProject, linkProject, selectTask, resolveCollectionTarget } from "./project-link.js";
-export { canonicalizeProjectPath } from "./canonicalize-path.js";
+export { canonicalizeProjectPath, normalizeWorkspaceRootPath } from "./canonicalize-path.js";
 export { maskSecrets } from "./redact.js";
 export { redactRemoteUrl } from "./remote-url.js";
 export { runCli } from "./cli.js";
