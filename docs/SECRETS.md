@@ -12,7 +12,7 @@ Cursor Memory Bridge(project noah)의 Windows 클라이언트 비밀 처리다. 
 
 ## 기기와 키
 
-vault 데이터 키는 두 PC가 공유한다. `device_id`와 서버 인증 토큰은 PC마다 `randomBytes`로 따로 만든다. 토큰은 데이터 키에서 HKDF로 파생하지 않는다.
+vault 데이터 키는 두 PC가 공유한다. `device_id`와 서버 인증 토큰은 PC마다 `randomBytes`로 따로 만든다. 토큰은 데이터 키에서 HKDF로 파생하지 않는다. 해시 등록이 성공하면 평문 토큰 파일을 지운다. 그 다음 동기화는 DPAPI 안의 토큰만 읽는다.
 
 각 PC의 DPAPI 파일은 그 PC의 CurrentUser로만 연다. PC A의 DPAPI 파일을 PC B로 복사하는 복구 기능은 없다. 데이터 키는 키 백업과 복구 비밀로만 옮긴다. 암호문 이벤트 백업은 그와 별도이며 서버 토큰과 데이터 키를 담지 않는다. 절차는 `docs/RECOVERY.md`다. 자동 키 교체는 없다.
 
@@ -44,6 +44,6 @@ mock SecretStore는 `apps/client/test/mock-secret-store.test.ts` 안에만 있�
 - 암호문 안에는 vault의 데이터 키만 있다
 - 서버 인증 토큰은 백업에 넣지 않는다
 
-복구 비밀 파일은 사용자가 경로를 지정하고 승인한 뒤 한 번만 만든다. 파일에는 평문 비밀이라는 경고가 있다. 백업 파일과 같은 경로면 거부한다. 클립보드 복사는 제공하지 않는다.
+복구 비밀 파일은 사용자가 경로를 지정하고 승인한 뒤 한 번만 만든다. 파일에는 평문 비밀이라는 경고가 있다. 백업 파일과 같은 경로면 거부한다. 클립보드 복사는 제공하지 않는다. 키 백업은 `backup key`, 복구 비밀 파일은 `recovery export`로 만든다. 명령은 `docs/RECOVERY.md`에 있다.
 
 복구 파일은 그 자체로 비밀이다. 백업과 다른 곳에 보관해야 한다.

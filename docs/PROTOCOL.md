@@ -107,6 +107,8 @@ GCM은 복호화 전에 AAD가 필요하다. 다른 PC가 받는 것은 envelope
 
 `after`는 0 이상의 안전 정수다. `limit`는 1 이상 10 이하다. `11`이나 `010`은 10으로 낮추지 않고 거부한다. 응답 순서는 `server_seq` 오름차순이다. PC 시각이나 UUID로 정렬하지 않는다. 다음 요청의 `after`는 마지막으로 받은 `server_seq`다.
 
+`server_seq`는 D1 전체의 `AUTOINCREMENT`다. 다른 vault의 행 때문에 한 vault의 연속 페이지 사이에 정수가 비어도, 그 페이지가 오름차순이고 모두 그 vault이면 클라이언트는 받는다. 커서는 그 페이지의 마지막 `server_seq`로 올라간다. 이전 커서보다 작거나 같은 번호, 페이지 안에서 순서가 뒤집힌 목록, 다른 vault의 envelope는 거부한다.
+
 `POST`의 첫 저장은 `201`과 `{ "event_id", "server_seq" }`다. 같은 `event_id`와 같은 envelope를 다시 보내면 `200`과 기존 `server_seq`를 반환하고 행을 바꾸지 않는다. 클라이언트는 ACK의 `event_id`가 보낸 이벤트와 같은지 확인한다. 같은 `event_id`인데 envelope가 다르면 `409` `event_id_conflict`다. 같은 vault에서 같은 `key_id`와 `nonce`로 다른 이벤트가 오면 `409` `nonce_reused`다. ACK는 행이 저장된 뒤에만 반환한다. envelope의 `vault_id` 또는 `device_id`가 인증된 기기와 다르면 저장하지 않는다.
 
 모든 응답은 `Cache-Control: no-store`다. 본문은 최대 64 KiB까지 스트림으로 읽고, `Content-Length`가 없어도 그 한도를 넘으면 저장하지 않는다.

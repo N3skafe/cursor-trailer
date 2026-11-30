@@ -62,9 +62,10 @@ export function readProjectMemory(input: {
   const opened = openVaultDatabase(input.directory);
   if (!opened.ok) return opened;
   try {
-    const rows = opened.database.listEvents(input.secrets.vaultId)
-      .filter((item) => item.envelope.project_id === input.projectId)
-      .slice(0, input.maxEvents ?? 200);
+    const matched = opened.database.listEvents(input.secrets.vaultId)
+      .filter((item) => item.envelope.project_id === input.projectId);
+    const limit = input.maxEvents ?? 200;
+    const rows = matched.slice(Math.max(0, matched.length - limit));
     const records: MemoryRecord[] = [];
     let pendingKey = 0;
     let undecryptable = 0;
@@ -108,23 +109,61 @@ function orderingNote(): Record<string, boolean | string> {
   };
 }
 
+const PACK_LISTS = ["checkpoints", "decisions", "recent_server_ordered_turns", "local_only_turns", "hits"];
+
+function packedLength(body: Record<string, unknown>): number {
+  return maskSecrets(JSON.stringify(body)).length;
+}
+
+function clipStrings(value: unknown, max: number): unknown {
+  if (typeof value === "string") return value.length <= max ? value : `${value.slice(0, max)}…`;
+  if (Array.isArray(value)) return value.map((item) => clipStrings(item, max));
+  if (value !== null && typeof value === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [key, item] of Object.entries(value)) out[key] = clipStrings(item, max);
+    return out;
+  }
+  return value;
+}
+
 function pack(value: unknown): string {
   const body: Record<string, unknown> = {
     warning: MEMORY_WARNING,
     record_authority: "reference_only",
     same_user_malware_isolation: "not_strong",
-    ...(value !== null && typeof value === "object" ? value as Record<string, unknown> : { value }),
+    ...(value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : { value }),
   };
-  let text = maskSecrets(JSON.stringify(body));
-  if (text.length <= MEMORY_OUTPUT_MAX_CHARS) return text;
+  if (packedLength(body) <= MEMORY_OUTPUT_MAX_CHARS) return maskSecrets(JSON.stringify(body));
   body.truncated = true;
-  text = maskSecrets(JSON.stringify(body));
-  if (text.length <= MEMORY_OUTPUT_MAX_CHARS) return text;
+  for (let guard = 0; guard < 400 && packedLength(body) > MEMORY_OUTPUT_MAX_CHARS; guard += 1) {
+    let dropped = false;
+    for (const key of PACK_LISTS) {
+      const list = body[key];
+      if (Array.isArray(list) && list.length > 1) {
+        list.shift();
+        dropped = true;
+      }
+    }
+    if (!dropped) break;
+  }
+  if (packedLength(body) > MEMORY_OUTPUT_MAX_CHARS) {
+    const clipped = clipStrings(body, 180);
+    if (clipped !== null && typeof clipped === "object" && !Array.isArray(clipped)) {
+      for (const key of Object.keys(body)) delete body[key];
+      Object.assign(body, clipped);
+      body.truncated = true;
+    }
+  }
+  if (packedLength(body) <= MEMORY_OUTPUT_MAX_CHARS) return maskSecrets(JSON.stringify(body));
+  const kept = PACK_LISTS.flatMap((key) => {
+    const list = body[key];
+    return Array.isArray(list) && list.length > 0 ? [list[0]] : [];
+  });
   return maskSecrets(JSON.stringify({
     warning: MEMORY_WARNING,
     record_authority: "reference_only",
     truncated: true,
-    note: "output_limited",
+    kept,
   }));
 }
 
@@ -215,7 +254,7 @@ export function searchMemory(input: {
   const started = Date.now();
   const hits = [];
   let timeLimited = false;
-  for (const record of read.records) {
+  for (const record of [...read.records].reverse()) {
     if (Date.now() - started >= (input.maxMs ?? MEMORY_SEARCH_MAX_MS)) {
       timeLimited = true;
       break;
@@ -247,7 +286,7 @@ export async function rememberCheckpoint(input: {
   if (checkpointIsCommand(input.checkpoint)) return { ok: false, reason: "checkpoint_not_a_command" };
   const existing = readProjectMemory({ directory: input.directory, secrets: input.secrets, projectId: input.entry.projectId });
   const parents = "records" in existing
-    ? existing.records.filter((record) => record.eventType === "checkpoint").map((record) => record.eventId).slice(0, 16)
+    ? existing.records.filter((record) => record.eventType === "checkpoint").map((record) => record.eventId).slice(-16)
     : [];
   const recorded = await recordCheckpoint({
     directory: input.directory,

@@ -1,10 +1,14 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { lstat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createBackupFile } from "./backup.js";
 import { createDpapiSecretStore } from "./dpapi-store.js";
-import { loadDeviceSecrets } from "./device-secrets.js";
+import { loadDeviceSecrets, saveDeviceSecrets } from "./device-secrets.js";
+import { confirmRecoverySecret, createHiddenLineReader } from "./recovery-prompt.js";
+import { exportConfirmedRecoverySecret, pathsAreSameDestination } from "./recovery-export.js";
 import { recordCheckpoint, type CheckpointInput } from "./checkpoint.js";
-import { planHookInstall } from "./hooks-plan.js";
+import { OWNED_HOOK_MARKER, planHookInstall } from "./hooks-plan.js";
 import { linkProject, registerProject, selectTask } from "./project-link.js";
 import { loadProjectPathMap } from "./path-map.js";
 import { loadSyncSettings, saveSyncSettings } from "./sync-settings.js";
@@ -31,6 +35,27 @@ function readOptional(filePath: string): string {
   }
 }
 
+function quoteCommandArg(value: string): string {
+  return `"${value.replaceAll("\"", "")}"`;
+}
+
+function absoluteOwnedHookCommand(command: string): string {
+  if (!command.includes(OWNED_HOOK_MARKER)) return command;
+  const hookEntry = fileURLToPath(new URL("./hook-entry.js", import.meta.url));
+  if (command.includes(hookEntry) && command.includes(process.execPath)) return command;
+  return `${quoteCommandArg(process.execPath)} ${quoteCommandArg(hookEntry)} ${OWNED_HOOK_MARKER}`;
+}
+
+function plaintextTokenFileWarning(storeDirectory: string): string {
+  const candidate = path.join(path.dirname(storeDirectory), `${path.basename(storeDirectory)}-token.txt`);
+  try {
+    if (!existsSync(candidate)) return "";
+  } catch {
+    return "";
+  }
+  return "plaintext_token_file_present\n";
+}
+
 function option(argv: readonly string[], name: string): string | undefined {
   const index = argv.indexOf(name);
   const value = index >= 0 ? argv[index + 1] : undefined;
@@ -38,7 +63,60 @@ function option(argv: readonly string[], name: string): string | undefined {
   return value;
 }
 
-export async function runCli(argv: readonly string[]): Promise<CliResult> {
+function nodeErrorCode(error: unknown): string | undefined {
+  if (typeof error === "object" && error !== null && "code" in error && typeof error.code === "string") return error.code;
+  return undefined;
+}
+
+async function pathExists(target: string): Promise<boolean> {
+  try {
+    await lstat(target);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function hiddenInputFailure(error: unknown): CliResult {
+  const code = nodeErrorCode(error);
+  if (code === "hidden_input_unavailable" || code === "hidden_input_cancelled") {
+    return { exitCode: 1, stdout: "", stderr: `${code}\n` };
+  }
+  return { exitCode: 1, stdout: "", stderr: "hidden_input_unavailable\n" };
+}
+
+function cliHiddenReader(): (prompt: string) => Promise<string> {
+  const stdin = process.stdin;
+  return createHiddenLineReader({
+    get isTTY() {
+      return stdin.isTTY === true;
+    },
+    setRawMode(mode: boolean) {
+      stdin.setRawMode(mode);
+    },
+    resume() {
+      stdin.resume();
+    },
+    pause() {
+      stdin.pause();
+    },
+    on(event, listener) {
+      stdin.on(event, listener);
+    },
+    off(event, listener) {
+      stdin.off(event, listener);
+    },
+  }, {
+    write(text: string) {
+      process.stderr.write(text);
+    },
+  });
+}
+
+export async function runCli(
+  argv: readonly string[],
+  io: { readHidden?: (prompt: string) => Promise<string> } = {},
+): Promise<CliResult> {
   const [command, action] = argv;
   const storeDirectory = option(argv, "--store");
   if (command === "hooks" && action === "plan") {
@@ -56,7 +134,7 @@ export async function runCli(argv: readonly string[]): Promise<CliResult> {
         existing = { version: 1, hooks: {} };
       }
     }
-    const plan = planHookInstall(existing, hookCommand);
+    const plan = planHookInstall(existing, absoluteOwnedHookCommand(hookCommand));
     const after = readOptional(hooksPath);
     if (text !== after) return { exitCode: 1, stdout: "", stderr: "hooks_file_changed\n" };
     return { exitCode: 0, stdout: `${JSON.stringify(plan)}\n`, stderr: "" };
@@ -68,23 +146,24 @@ export async function runCli(argv: readonly string[]): Promise<CliResult> {
     if (mcpPath === undefined || executable === undefined || storeDirectory === undefined || projectId === undefined) {
       return { exitCode: 1, stdout: "", stderr: "mcp_plan_invalid\n" };
     }
-    let existing: unknown = { mcpServers: {} };
     const before = readOptional(mcpPath);
+    let existing: unknown = { mcpServers: {} };
     if (before.length > 0) {
       try {
         existing = JSON.parse(before);
       } catch {
-        existing = { mcpServers: {} };
+        return { exitCode: 1, stdout: "", stderr: "mcp_plan_invalid\n" };
       }
     }
-    const plan = planMcpConfig(existing, {
+    const planned = planMcpConfig(existing, {
       type: "stdio",
       command: executable,
       args: [fileURLToPath(new URL("./mcp-server.js", import.meta.url)), "--store", storeDirectory, "--project-id", projectId],
     });
+    if (!planned.ok) return { exitCode: 1, stdout: "", stderr: `${planned.reason}\n` };
     const after = readOptional(mcpPath);
     if (before !== after) return { exitCode: 1, stdout: "", stderr: "mcp_file_changed\n" };
-    return { exitCode: 0, stdout: `${JSON.stringify(plan)}\n`, stderr: "" };
+    return { exitCode: 0, stdout: `${JSON.stringify(planned.plan)}\n`, stderr: "" };
   }
   if (command === "sync" && action === "autostart") {
     if (argv.includes("register") || argv.includes("remove")) {
@@ -116,9 +195,84 @@ export async function runCli(argv: readonly string[]): Promise<CliResult> {
     if (!secrets.ok) return { exitCode: 1, stdout: "", stderr: "record_failed\n" };
     const result = action === "export-events"
       ? await exportEventBackup({ directory: storeDirectory, vaultId: secrets.secrets.vaultId, destination: target })
-      : await importEventBackup({ directory: storeDirectory, vaultId: secrets.secrets.vaultId, source: target });
+      : await importEventBackup({
+        directory: storeDirectory,
+        vaultId: secrets.secrets.vaultId,
+        deviceId: secrets.secrets.deviceId,
+        source: target,
+      });
     if (!result.ok) return { exitCode: 1, stdout: "", stderr: `${result.reason}\n` };
     return { exitCode: 0, stdout: `${JSON.stringify({ eventCount: "eventCount" in result ? result.eventCount : result.imported })}\n`, stderr: "" };
+  }
+  if (command === "backup" && action === "key") {
+    const destination = option(argv, "--dest");
+    if (destination === undefined) return { exitCode: 1, stdout: "", stderr: "backup_path_required\n" };
+    const loaded = await loadDeviceSecrets(secretStore, path.join(storeDirectory, "device-secrets.dpapi"));
+    if (!loaded.ok) return { exitCode: 1, stdout: "", stderr: `${loaded.reason}\n` };
+    if (await pathExists(destination)) return { exitCode: 1, stdout: "", stderr: "backup_destination_exists\n" };
+    const readHidden = io.readHidden ?? cliHiddenReader();
+    let confirmed: Awaited<ReturnType<typeof confirmRecoverySecret>>;
+    try {
+      confirmed = await confirmRecoverySecret(readHidden);
+    } catch (error) {
+      return hiddenInputFailure(error);
+    }
+    if (!confirmed.ok) return { exitCode: 1, stdout: "", stderr: `${confirmed.reason}\n` };
+    try {
+      const created = await createBackupFile({
+        filePath: destination,
+        recoverySecret: confirmed.secret,
+        payload: {
+          vaultId: loaded.secrets.vaultId,
+          keyId: loaded.secrets.keyId,
+          dataKey: loaded.secrets.dataKey,
+        },
+      });
+      if (!created.ok) return { exitCode: 1, stdout: "", stderr: `${created.reason}\n` };
+    } catch (error) {
+      const code = nodeErrorCode(error);
+      const reason = code === "EEXIST" || code === "EISDIR" ? "backup_destination_exists" : "backup_write_failed";
+      return { exitCode: 1, stdout: "", stderr: `${reason}\n` };
+    }
+    return { exitCode: 0, stdout: "key_backup_created\n", stderr: "" };
+  }
+  if (command === "recovery" && action === "export") {
+    const destination = option(argv, "--dest");
+    const backupPath = option(argv, "--backup");
+    if (destination === undefined || backupPath === undefined) {
+      return { exitCode: 1, stdout: "", stderr: "recovery_export_invalid\n" };
+    }
+    const secretsPath = path.join(storeDirectory, "device-secrets.dpapi");
+    const loaded = await loadDeviceSecrets(secretStore, secretsPath);
+    if (!loaded.ok) return { exitCode: 1, stdout: "", stderr: `${loaded.reason}\n` };
+    if (pathsAreSameDestination(destination, backupPath)) {
+      return { exitCode: 1, stdout: "", stderr: "destination_conflict\n" };
+    }
+    if (loaded.secrets.recoveryExported) return { exitCode: 1, stdout: "", stderr: "recovery_already_exported\n" };
+    if (await pathExists(destination)) return { exitCode: 1, stdout: "", stderr: "export_failed\n" };
+    const readHidden = io.readHidden ?? cliHiddenReader();
+    let exported: Awaited<ReturnType<typeof exportConfirmedRecoverySecret>>;
+    try {
+      exported = await exportConfirmedRecoverySecret({
+        secrets: loaded.secrets,
+        readHidden,
+        destinationPath: destination,
+        backupPath,
+        persist: async (updated) => {
+          try {
+            return await saveDeviceSecrets(secretStore, secretsPath, updated);
+          } catch {
+            return { ok: false, reason: "export_failed" };
+          }
+        },
+      });
+    } catch (error) {
+      const code = nodeErrorCode(error);
+      if (code === "hidden_input_unavailable" || code === "hidden_input_cancelled") return hiddenInputFailure(error);
+      return { exitCode: 1, stdout: "", stderr: "export_failed\n" };
+    }
+    if (!exported.ok) return { exitCode: 1, stdout: "", stderr: `${exported.reason}\n` };
+    return { exitCode: 0, stdout: "", stderr: `${exported.warning}\n` };
   }
   if (command === "sync" && action === "status") {
     const secrets = await loadDeviceSecrets(secretStore, path.join(storeDirectory, "device-secrets.dpapi"));
@@ -132,18 +286,19 @@ export async function runCli(argv: readonly string[]): Promise<CliResult> {
     }
   }
   if (command === "sync" && (action === "once" || action === "watch")) {
+    const tokenWarning = plaintextTokenFileWarning(storeDirectory);
     const settings = await loadSyncSettings(storeDirectory);
     const secrets = await loadDeviceSecrets(secretStore, path.join(storeDirectory, "device-secrets.dpapi"));
-    if (!settings.ok) return { exitCode: 1, stdout: "", stderr: `${settings.reason}\n` };
-    if (!secrets.ok) return { exitCode: 1, stdout: "", stderr: "record_failed\n" };
+    if (!settings.ok) return { exitCode: 1, stdout: "", stderr: `${tokenWarning}${settings.reason}\n` };
+    if (!secrets.ok) return { exitCode: 1, stdout: "", stderr: `${tokenWarning}record_failed\n` };
     const client = createHttpSyncClient({
       origin: settings.settings.origin,
       mode: settings.settings.mode,
       token: secrets.secrets.serverToken,
     });
-    if (!client.ok) return { exitCode: 1, stdout: "", stderr: `${client.reason}\n` };
+    if (!client.ok) return { exitCode: 1, stdout: "", stderr: `${tokenWarning}${client.reason}\n` };
     const lock = await acquireSyncLock();
-    if (!lock.ok) return { exitCode: 2, stdout: "", stderr: `${lock.reason}\n` };
+    if (!lock.ok) return { exitCode: 2, stdout: "", stderr: `${tokenWarning}${lock.reason}\n` };
     try {
       if (action === "watch") {
         const signal = AbortSignal.timeout(24 * 60 * 60 * 1000);
@@ -155,11 +310,11 @@ export async function runCli(argv: readonly string[]): Promise<CliResult> {
             await syncOnce({ directory: storeDirectory, client: client.client, secrets: secrets.secrets });
           },
         });
-        return { exitCode: 0, stdout: "", stderr: "" };
+        return { exitCode: 0, stdout: "", stderr: tokenWarning };
       }
       const synced = await syncOnce({ directory: storeDirectory, client: client.client, secrets: secrets.secrets });
-      if (!synced.ok) return { exitCode: 1, stdout: "", stderr: `${synced.reason}\n` };
-      return { exitCode: 0, stdout: `${JSON.stringify(synced.status)}\n`, stderr: "" };
+      if (!synced.ok) return { exitCode: 1, stdout: "", stderr: `${tokenWarning}${synced.reason}\n` };
+      return { exitCode: 0, stdout: `${JSON.stringify(synced.status)}\n`, stderr: tokenWarning };
     } finally {
       await lock.release();
     }

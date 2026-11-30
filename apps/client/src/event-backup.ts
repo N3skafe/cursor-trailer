@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { realpathSync } from "node:fs";
 import path from "node:path";
 import { eventEnvelopeSchema, type EventEnvelope } from "@noah/protocol";
@@ -17,6 +17,15 @@ interface BackupItem {
 function inside(root: string, candidate: string): boolean {
   const relative = path.relative(root, candidate);
   return relative.length > 0 && !relative.startsWith("..") && !path.isAbsolute(relative);
+}
+
+async function pathExists(target: string): Promise<boolean> {
+  try {
+    await lstat(target);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function exportEventBackup(input: {
@@ -54,15 +63,22 @@ export async function exportEventBackup(input: {
     contains_server_token: false,
     contains_data_key: false,
   });
+  if (await pathExists(input.destination)) return { ok: false, reason: "backup_destination_exists" };
+  let createdDestination = false;
   try {
     await mkdir(input.destination);
+    createdDestination = true;
     await mkdir(path.join(input.destination, "events"));
     await writeFile(path.join(input.destination, "manifest.json"), manifest, "utf8");
     for (const file of files) {
       await writeFile(path.join(input.destination, "events", file.name), file.body, "utf8");
     }
   } catch {
-    await rm(input.destination, { recursive: true, force: true });
+    if (createdDestination) {
+      await rm(input.destination, { recursive: true, force: true }).catch(() => undefined);
+      return { ok: false, reason: "backup_destination_rejected" };
+    }
+    if (await pathExists(input.destination)) return { ok: false, reason: "backup_destination_exists" };
     return { ok: false, reason: "backup_destination_rejected" };
   }
   return { ok: true, eventCount: files.length };
@@ -71,6 +87,7 @@ export async function exportEventBackup(input: {
 export async function importEventBackup(input: {
   directory: string;
   vaultId: string;
+  deviceId: string;
   source: string;
 }): Promise<{ ok: true; imported: number; reused: number } | { ok: false; reason: string }> {
   const staged = await stageBackup(input.source, input.vaultId);
@@ -78,7 +95,7 @@ export async function importEventBackup(input: {
   const opened = openVaultDatabase(input.directory);
   if (!opened.ok) return opened;
   try {
-    return opened.database.importCiphertextBatch(input.vaultId, staged.items);
+    return opened.database.importCiphertextBatch(input.vaultId, staged.items, input.deviceId);
   } finally {
     opened.database.close();
   }

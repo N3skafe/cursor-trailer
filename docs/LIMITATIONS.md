@@ -8,7 +8,7 @@ Cursor Memory Bridge(project noah)는 Cursor 공식 제품이 아니다. 이 문
 
 ## 없는 기능
 
-- 삭제 API는 없다. `DELETE`는 405다. 서버나 로컬에서 이벤트를 지우는 기능으로 문서화하지 않는다.
+- 삭제 API는 없다. `DELETE`는 405다. 서버나 로컬에서 이벤트를 지우는 기능으로 문서화하지 않는다. 기기당 이벤트는 약 1000개에서 `quota_exceeded`로 멈춘다. 그 상태는 재시도로 풀리지 않는다.
 - 자동 키 교체는 없다. 키 유출 대응은 `docs/RECOVERY.md`의 수동 절차다.
 - 프로젝트 단위 서버 격리는 없다. 서버의 읽기 범위는 vault 전체다.
 - 다른 PC가 아직 올리지 않은 로컬 기록을 이쪽에서 알 수 없다. 상태의 `other_device_local_only_events`는 `not_observable`이다.
@@ -27,4 +27,4 @@ Hook `sessionStart`의 짧은 로컬 안내와 MCP 도구 결과가 모델 입�
 
 ## 수동 확인이 남은 항목
 
-체크리스트는 `docs/SECURITY-REVIEW.md`에 있다. 자동 테스트 80개가 이 PC에서 통과한 것과, 그 체크리스트가 끝난 것은 다르다.
+체크리스트는 `docs/SECURITY-REVIEW.md`에 있다. 2026-11-16 `npm test` 92개 통과와, 그 체크리스트가 끝난 것은 다르다. 최신 결과는 `docs/STATUS.md`에 있다.

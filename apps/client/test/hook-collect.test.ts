@@ -16,6 +16,7 @@ import {
   loadProjectPathMap,
   openSealedEvent,
   openVaultDatabase,
+  OWNED_HOOK_MARKER,
   planHookInstall,
   recordCheckpoint,
   registerProject,
@@ -302,6 +303,9 @@ test("hook install planning preserves foreign hooks and does not write the file"
     assert.equal(plan.rollback.hooks.beforeSubmitPrompt?.[0]?.command, "old noah-memory-bridge-hook");
     const cli = await runCli(["hooks", "plan", "--hooks", hooksPath, "--command", command]);
     assert.equal(cli.exitCode, 0);
+    assert.equal(cli.stdout.includes("hook-entry.js"), true);
+    assert.equal(cli.stdout.includes(OWNED_HOOK_MARKER), true);
+    assert.equal(cli.stdout.includes(JSON.stringify(process.execPath).slice(1, -1)), true);
     assert.equal(await readFile(hooksPath, "utf8"), JSON.stringify(original));
     assert.equal(cli.stdout.includes("sandbox"), false);
   } finally {

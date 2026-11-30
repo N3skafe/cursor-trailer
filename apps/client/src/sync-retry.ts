@@ -22,3 +22,9 @@ export function parseRetryAfterMs(header: string | null, now: number): number | 
 export function isTransientStatus(status: number): boolean {
   return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
 }
+
+export function responseErrorCode(body: unknown): string | null {
+  if (body === null || typeof body !== "object" || Array.isArray(body)) return null;
+  const error = (body as { error?: unknown }).error;
+  return typeof error === "string" && /^[a-z0-9_]{1,64}$/.test(error) ? error : null;
+}

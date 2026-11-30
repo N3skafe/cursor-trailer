@@ -49,9 +49,14 @@ multi-root 작업 공간에서 등록된 프로젝트가 둘 이상이면 이벤
 
 `hooks plan`은 기존 파일을 읽기만 한다. 우리가 소유한 명령은 `noah-memory-bridge-hook` 표시가 있는 명령이다. 그 표시가 없는 기존 Hook은 유지하고, 소유한 항목만 계획에서 바꾸거나 뺀다. `failClosed` 같은 기존 보안 설정을 끄지 않는다. 출력에는 병합 결과와 원래 문서의 rollback 계획이 들어 있다.
 
+Cursor는 이 저장소를 작업 디렉터리로 두고 Hook을 실행하지 않는다. 계획의 명령은 `node.exe` 절대 경로와 `hook-entry.js` 절대 경로다. 공백이나 한글이 있으면 따옴표로 감싼다. 상대 경로 `node .\apps\client\dist\hook-entry.js`를 사용자 Hook에 넣지 않는다.
+
 ```powershell
 Set-Location -LiteralPath "W:\side_projects\cursor trailer"
-node ".\apps\client\dist\cli.js" hooks plan --hooks ".\docs\examples\hooks.json" --command "node .\apps\client\dist\hook-entry.js noah-memory-bridge-hook"
+$node = (Get-Command node).Source
+$hook = (Resolve-Path -LiteralPath ".\apps\client\dist\hook-entry.js").Path
+$hookCommand = "`"$node`" `"$hook`" noah-memory-bridge-hook"
+node ".\apps\client\dist\cli.js" hooks plan --hooks ".\docs\examples\hooks.json" --command $hookCommand
 ```
 
-예제 파일이 없어도 명령은 계획을 출력하고 파일을 만들지 않는다. 실제 Cursor `hooks.json`에는 적용하지 않는다.
+소유 표시가 있는 명령은 계획 안에서 이 프로세스의 `node.exe`와 CLI 옆 `hook-entry.js` 절대 경로로 바뀐다. 예제 파일이 없어도 명령은 계획을 출력하고 파일을 만들지 않는다. 실제 Cursor `hooks.json`에는 적용하지 않는다.

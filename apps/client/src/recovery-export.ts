@@ -1,6 +1,6 @@
 import { mkdir, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { encodeBase64Url } from "@noah/protocol";
+import { decodeBase64Url, encodeBase64Url } from "@noah/protocol";
 import { RECOVERY_SECRET_BYTES } from "./backup.js";
 import type { DeviceSecrets } from "./device-secrets.js";
 import { confirmRecoverySecret } from "./recovery-prompt.js";
@@ -19,6 +19,28 @@ export function recoverySecretFileText(secret: Uint8Array): string {
     encodeBase64Url(secret),
     "",
   ].join("\n");
+}
+
+function decodeRecoverySecret(value: string): Uint8Array | null {
+  const decoded = decodeBase64Url(value);
+  if (decoded === null || decoded.byteLength !== RECOVERY_SECRET_BYTES) return null;
+  return decoded;
+}
+
+export function parseRecoverySecretText(text: string):
+  { ok: true; secret: Uint8Array } | { ok: false; reason: "recovery_secret_invalid" } {
+  const normalized = text.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();
+  if (normalized.length === 0 || normalized.includes("\0")) return { ok: false, reason: "recovery_secret_invalid" };
+  if (!normalized.includes("\n")) {
+    const secret = decodeRecoverySecret(normalized);
+    if (secret === null) return { ok: false, reason: "recovery_secret_invalid" };
+    return { ok: true, secret };
+  }
+  const lastLine = normalized.slice(normalized.lastIndexOf("\n") + 1);
+  const secret = decodeRecoverySecret(lastLine);
+  if (secret === null) return { ok: false, reason: "recovery_secret_invalid" };
+  if (normalized !== recoverySecretFileText(secret).trim()) return { ok: false, reason: "recovery_secret_invalid" };
+  return { ok: true, secret };
 }
 
 export async function exportRecoverySecretFile(input: {

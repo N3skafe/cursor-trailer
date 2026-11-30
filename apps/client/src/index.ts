@@ -13,7 +13,7 @@ export { createDpapiSecretStore, dpapiProcessArguments, fixedDpapiScriptPath, ru
 export type { DpapiMode } from "./dpapi-store.js";
 export { confirmRecoverySecret, createHiddenLineReader } from "./recovery-prompt.js";
 export type { HiddenInput, HiddenOutput } from "./recovery-prompt.js";
-export { exportConfirmedRecoverySecret, exportRecoverySecretFile, pathsAreSameDestination, recoverySecretFileText, RECOVERY_FILE_WARNING } from "./recovery-export.js";
+export { exportConfirmedRecoverySecret, exportRecoverySecretFile, parseRecoverySecretText, pathsAreSameDestination, recoverySecretFileText, RECOVERY_FILE_WARNING } from "./recovery-export.js";
 export type { SecretBytesResult, SecretStore } from "./secret-store.js";
 export { collectHook } from "./hook-collect.js";
 export type { HookCollectionResult } from "./hook-collect.js";

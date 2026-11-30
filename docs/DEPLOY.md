@@ -61,13 +61,13 @@ Cloudflare API 토큰은 이 앱과 Worker에 넣지 않는다. 사용량 조회
 
 ## 이 PC에서 실행한 검사
 
-`npm test`는 종료 코드 0, 테스트 80개 통과, `duration_ms` 9332.1409였다.
+2026-11-15의 `npm test`는 종료 코드 0, 테스트 80개 통과, `duration_ms` 9332.1409였다. 2026-11-16에 다시 실행한 결과는 `docs/STATUS.md`에 있다.
 
 `wrangler deploy --dry-run --outdir <임시 디렉터리> --upload-source-maps false`는 업로드 없이 끝났다. 출력은 `Total Upload: 792.02 KiB / gzip: 125.76 KiB`이고 binding은 로컬 이름 `noah-local-test`였다. `--dry-run: exiting now` 뒤에 배포하지 않았다. 번들에서 `node:` import, 개인 키, 토큰 원문은 찾지 못했다. `Bearer ` 문자열은 인증 헤더를 읽는 코드다.
 
 빈 로컬 DB에 `0001_initial.sql`을 적용해 명령 5개가 성공했다. 같은 migration이 적용된 DB에 vault 행을 넣은 뒤 다시 적용하면 `No migrations to apply`였고, 그 행은 남아 있었다. `production` 환경의 로컬 DB `noah-prod`에도 같은 migration이 적용됐다. 모두 `--local`이며 `--remote`는 쓰지 않았다.
 
-기기 저장 스크립트 테스트는 토큰을 stdout에 찍지 않았고, 키 백업으로 다른 device id를 만들면서 데이터 키는 복원했다. 약 1628.9997ms, 실제 DPAPI다.
+2026-11-15에 실행한 기기 저장 스크립트 테스트는 토큰을 stdout에 찍지 않았고, 키 백업으로 다른 device id를 만들면서 데이터 키를 복원했다. 약 1628.9997ms, 실제 DPAPI였다. 2026-11-16 수정 뒤의 `npm test` 결과는 `docs/STATUS.md`에 있다. 그 실행은 복구 파일 전체로 복원하고, 이미 있는 기기 저장과 이벤트 백업 목적지를 지우지 않는 검사를 포함한다. 원격 D1과 Worker 배포는 다시 실행하지 않았다.
 
 ## 단계별 수동 절차
 
@@ -113,84 +113,125 @@ Set-Location -LiteralPath "W:\side_projects\cursor trailer\apps\worker"
 npx wrangler d1 migrations apply noah-prod --remote --env production
 ```
 
-### 5. vault와 토큰 해시 등록
+### 5. PC A 기기 저장
 
-토큰 원문을 명령 인자, SQL 파일, 셸 기록에 넣지 않는다. 표준 입력으로만 넘긴다.
+로컬만 실행한다. 원격 등록보다 먼저 한다. 7단계 해시는 여기서 만든 토큰 파일이어야 한다. 토큰 파일은 저장소 밖에 만들고, 평문이라는 경고가 stderr에 나온다. stdout에는 device id만 나온다.
 
-```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
-$secure = Read-Host -AsSecureString "기기 토큰"
-$bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-try {
-  $plain = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
-  $hash = $plain | node ".\apps\worker\scripts\print-token-hash.mjs"
-} finally {
-  [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
-}
-$sql = Join-Path $env:TEMP "noah-device-register.sql"
-@(
-  "INSERT INTO vaults (vault_id, created_at) VALUES ('<vault-uuid>', '2026-11-15T00:00:00.000Z');"
-  "INSERT INTO devices (device_id, vault_id, token_hash, revoked_at, created_at) VALUES ('<device-uuid>', '<vault-uuid>', '$hash', NULL, '2026-11-15T00:00:00.000Z');"
-) | Set-Content -LiteralPath $sql -Encoding utf8
-Set-Location -LiteralPath "W:\side_projects\cursor trailer\apps\worker"
-npx wrangler d1 execute noah-prod --remote --env production --file $sql
-Remove-Item -LiteralPath $sql
-```
-
-`$hash`는 해시이며 토큰이 아니다. `<vault-uuid>`와 `<device-uuid>`는 PC의 DPAPI 기록과 같아야 한다. 이 SQL을 저장소에 커밋하지 않는다.
-
-### 6. Worker 배포
-
-4단계와 5단계가 끝난 뒤에만 실행한다.
-
-```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer\apps\worker"
-npx wrangler deploy --env production
-```
-
-`--latest`, `--upload-source-maps`, `--logpush`를 붙이지 않는다.
-
-### 7. HTTPS 확인
-
-배포된 `https://` 주소만 연다. loopback HTTP는 테스트 모드 전용이다.
-
-```powershell
-Invoke-WebRequest -Uri "https://<worker-host>/v1/sync-state" -Method GET
-```
-
-인증이 없으면 401이어야 한다. 토큰을 이 명령에 붙이지 않는다. 토큰 포함 확인은 8단계 파일에서 읽은 값을 `Authorization` 헤더로 보내고, 그 명령을 셸 기록에 남기지 않는 별도 스크립트로 한다.
-
-### 8. PC A 비밀 저장
-
-로컬만 실행한다. 토큰 파일은 저장소 밖에 만들고, 평문이라는 경고가 stderr에 나온다. stdout에는 device id만 나온다.
+`device-secrets.dpapi`가 이미 있으면 `device_secrets_exist`로 멈추고 덮어쓰지 않는다. 토큰 파일이 이미 있으면 `token_file_exists`로 멈추고, 그 전에 DPAPI 파일을 쓰지 않는다.
 
 ```powershell
 Set-Location -LiteralPath "W:\side_projects\cursor trailer"
 node ".\apps\client\scripts\init-device-store.mjs" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --vault-id "<vault-uuid>" --key-id "<key-uuid>" --token-file "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
 ```
 
-이 토큰은 기기 Bearer 토큰이다. Cloudflare API 토큰이 아니다.
+`<vault-uuid>`와 `<key-uuid>`는 소문자 UUID다. stdout의 device id를 7단계에 쓴다. 이 토큰은 기기 Bearer 토큰이다. Cloudflare API 토큰이 아니다.
 
-### 9. PC B 키 복원
+### 6. 키 백업과 복구 비밀
 
-PC A의 DPAPI 파일을 복사하지 않는다. 키 백업 파일과 복구 비밀만 쓴다. 복구 비밀은 표준 입력이다.
+PC A의 DPAPI 파일은 다른 PC에서 열 수 없다. 백업에는 데이터 키만 넣고 서버 토큰은 넣지 않는다. 복구 비밀은 짧은 비밀번호가 아니라 32바이트 난수의 base64url이다. 명령 인자에 넣지 않는다. 각 명령이 숨김으로 두 번 묻는다. 두 명령에 같은 값을 입력한다. 백업 파일과 복구 파일은 다른 경로여야 한다. 이미 있는 파일은 덮어쓰지 않는다.
+
+기기 기록이 없거나 DPAPI가 실패하면 파일을 만들지 않는다.
 
 ```powershell
 Set-Location -LiteralPath "W:\side_projects\cursor trailer"
-Get-Content -LiteralPath "<복구-비밀-파일>" -Raw | node ".\apps\client\scripts\restore-device-store.mjs" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --key-backup "<키-백업-파일>" --token-file "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
+node ".\apps\client\dist\cli.js" backup key --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
+node ".\apps\client\dist\cli.js" recovery export --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-recovery.txt" --backup "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
 ```
 
-새 device id와 새 서버 토큰이 만들어진다. 데이터 키만 백업과 같다. PC B의 해시는 5단계를 B의 값으로 다시 승인해야 등록된다.
+`recovery export`의 stderr에는 `recovery_file_is_plaintext_secret`이 나온다. stdout에는 비밀을 쓰지 않는다. 복구 파일은 헤더, 한글 경고, base64url 비밀이 이어진 여러 줄이다.
 
-### 10. 프로젝트 연결
+### 7. vault와 토큰 해시 등록
+
+4단계 migration이 끝난 뒤에만 실행한다. 토큰 원문을 명령 인자, SQL 파일, 셸 기록에 넣지 않는다. 표준 입력으로만 넘긴다.
+
+입력은 5단계 토큰 파일의 base64url 문자다. 그 파일을 파이프하거나, 같은 문자를 표준 입력에 붙인다. 스크립트는 그 문자의 SHA-256을 계산하지 않는다. 패딩 없는 base64url을 디코드한 바이트의 SHA-256 hex만 stdout에 한 줄로 쓴다. 형식 오류, 디코드 결과가 32바이트 미만, 비정규 인코딩은 stderr에 `token_invalid`만 남긴다. 토큰은 출력하지 않는다. stderr에 `token_invalid`가 나오면 SQL을 실행하지 않는다.
+
+```powershell
+Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+$hash = (Get-Content -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt" -Raw -Encoding utf8 | node ".\apps\worker\scripts\print-token-hash.mjs").Trim()
+$sql = Join-Path $env:TEMP "noah-device-register.sql"
+@(
+  "INSERT INTO vaults (vault_id, created_at) VALUES ('<vault-uuid>', '<created-at>') ON CONFLICT (vault_id) DO NOTHING;"
+  "INSERT INTO devices (device_id, vault_id, token_hash, revoked_at, created_at) VALUES ('<device-uuid>', '<vault-uuid>', '$hash', NULL, '<created-at>');"
+) | Set-Content -LiteralPath $sql -Encoding utf8
+Set-Location -LiteralPath "W:\side_projects\cursor trailer\apps\worker"
+npx wrangler d1 execute noah-prod --remote --env production --file $sql
+Remove-Item -LiteralPath $sql
+Remove-Item -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
+```
+
+`$hash`는 해시이며 토큰이 아니다. `<vault-uuid>`와 `<device-uuid>`는 5단계 DPAPI 기록과 같아야 한다. `<created-at>`은 `2026-11-16T00:00:00.000Z` 같은 UTC 시각이다. vault가 이미 있으면 그 행은 그대로 둔다. 이 SQL을 저장소에 커밋하지 않는다.
+
+`d1 execute`가 성공한 뒤에만 평문 토큰 파일을 지운다. 긴 수명의 토큰은 DPAPI `device-secrets.dpapi`에만 둔다. 동기화는 그 DPAPI 토큰만 읽는다. 평문 파일을 남겨 두지 않는다. 해시가 `token_invalid`이거나 SQL이 실패하면 토큰 파일을 지우지 않고, 그 파일 내용을 출력하지 않는다.
+
+### 8. 호스트 이름과 Worker 배포
+
+4단계와 7단계가 끝난 뒤에만 실행한다. `apps/worker/wrangler.jsonc`의 production은 `workers_dev: false`이고 `routes`가 없다. 이 상태의 배포에는 공개 호스트가 생기지 않는다. 호스트를 만드는 방법은 둘 중 하나이며, 각각 따로 승인한 뒤에만 설정을 바꾼다. 이 단계에서는 그 설정을 바꾸지 않았다.
+
+- `env.production.workers_dev`를 true로 둔다. 배포 뒤 주소는 `https://<worker-name>.<account-subdomain>.workers.dev`다. account subdomain은 로그인한 계정에서만 알 수 있다.
+- 사용자 도메인이나 route를 production 환경에 추가한다. 그 호스트만 `<worker-host>`로 쓴다.
+
+실제 `wrangler deploy` 전에 production dry-run을 본다. `--env production`이 없는 dry-run은 로컬 바인딩만 본다.
+
+```powershell
+Set-Location -LiteralPath "W:\side_projects\cursor trailer\apps\worker"
+npx wrangler deploy --dry-run --env production --upload-source-maps false
+npx wrangler deploy --env production
+```
+
+`--latest`, `--upload-source-maps`, `--logpush`를 붙이지 않는다. dry-run이 로그인이나 원격 변경을 요구하면 멈추고 승인 뒤에만 다시 실행한다.
+
+2026-11-16에 `wrangler deploy --dry-run --env production --upload-source-maps false`는 로그인 없이 끝났다. 출력은 `Total Upload: 792.02 KiB / gzip: 125.76 KiB`, binding은 `env.DB (noah-prod)` D1이었다. `--dry-run: exiting now` 뒤에 배포하지 않았다. 호스트 이름이나 route는 출력되지 않았다. production `database_id`는 여전히 placeholder다.
+
+### 9. HTTPS 확인
+
+배포된 `https://` 주소만 연다. loopback HTTP는 테스트 모드 전용이다. 7단계에서 평문 토큰 파일을 지운 뒤이므로 그 파일을 다시 읽지 않는다.
+
+```powershell
+Invoke-WebRequest -Uri "https://<worker-host>/v1/sync-state" -Method GET
+```
+
+인증이 없으면 401이어야 한다. 토큰을 이 명령에 붙이지 않는다. 토큰이 있는 확인은 클라이언트가 DPAPI에서 읽게 하고, 그 값을 셸 기록에 남기지 않는다.
+
+### 10. PC B 키 복원과 기기 등록
+
+PC A의 DPAPI 파일을 복사하지 않는다. 6단계 키 백업 파일과 복구 파일만 쓴다. 표준 입력은 복구 파일 전체다. 스크립트는 그 파일에서 비밀 줄만 읽고, 파일 전체를 base64url로 디코드하지 않는다. 출력이 UTF-8이 아니면 한글 경고가 깨져 `recovery_secret_invalid`가 된다.
+
+`device-secrets.dpapi`가 이미 있으면 `device_secrets_exist`이며 덮어쓰지 않는다. 복구 파일이 잘렸거나 비밀이 두 줄이거나 32바이트가 아니면 `recovery_secret_invalid`다. 비밀이 백업과 다르면 `authentication_failed`이며 기기 저장을 만들지 않는다.
+
+```powershell
+Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+$OutputEncoding = [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+Get-Content -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-recovery.txt" -Raw -Encoding utf8 | node ".\apps\client\scripts\restore-device-store.mjs" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --key-backup "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json" --token-file "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
+```
+
+위 할당은 이 셸의 출력 인코딩을 BOM 없는 UTF-8로 둔다. stdout에는 새 device id만 나온다. 새 서버 토큰이 토큰 파일에 생긴다. 데이터 키만 백업과 같다.
+
+PC B 등록은 7단계와 같은 SQL이다. vault id는 PC A와 같고, device id와 해시는 PC B의 값이다. `ON CONFLICT (vault_id) DO NOTHING`이라 기존 vault 때문에 기기 행 삽입이 실패하지 않는다. PC B 토큰 파일을 7단계와 같이 파이프해 해시를 만든다. 그 SQL을 저장소에 커밋하지 않는다. SQL이 성공하면 PC B의 평문 토큰 파일도 지운다.
+
+```powershell
+Remove-Item -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
+```
+
+이후 동기화는 PC B의 DPAPI 토큰만 사용한다.
+
+### 11. 프로젝트 연결
+
+PC A는 새 프로젝트 id를 만든다.
 
 ```powershell
 node ".\apps\client\dist\cli.js" project register --store "$env:LOCALAPPDATA\CursorMemoryBridge" --path "<프로젝트 경로>"
 ```
 
+PC B는 `project register`로 새 id를 만들지 않는다. PC A가 출력한 `projectId`를 그 PC의 경로에 연결한다.
+
+```powershell
+node ".\apps\client\dist\cli.js" project link --store "$env:LOCALAPPDATA\CursorMemoryBridge" --project-id "<PC A project id>" --path "<PC B 프로젝트 경로>"
+```
+
 경로는 canonicalize된다. Git remote만으로 합치지 않는다.
 
-### 11. 테스트 왕복
+### 12. 테스트 왕복
 
 프로덕션 origin을 HTTPS로 저장한 뒤 한 번만 동기화한다. 토큰은 DPAPI에서 읽는다.
 
@@ -201,16 +242,19 @@ node ".\apps\client\dist\cli.js" sync once --store "$env:LOCALAPPDATA\CursorMemo
 
 두 물리 PC에서 이 단계를 실행하지 않았다.
 
-### 12. Hook과 MCP
+### 13. Hook과 MCP
 
 계획만 출력한다. 파일을 쓰지 않는다. 설치는 별도 승인 뒤 사용자가 직접 복사한다.
 
 ```powershell
-node ".\apps\client\dist\cli.js" hooks plan --hooks "<기존-hooks.json>" --command "node .\apps\client\dist\hook-entry.js noah-memory-bridge-hook"
-node ".\apps\client\dist\cli.js" mcp plan --mcp "<기존-mcp.json>" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --command "node" --project-id "<project-uuid>"
+$node = (Get-Command node).Source
+$hook = (Resolve-Path -LiteralPath ".\apps\client\dist\hook-entry.js").Path
+$hookCommand = "`"$node`" `"$hook`" noah-memory-bridge-hook"
+node ".\apps\client\dist\cli.js" hooks plan --hooks "<기존-hooks.json>" --command $hookCommand
+node ".\apps\client\dist\cli.js" mcp plan --mcp "<기존-mcp.json>" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --command $node --project-id "<project-uuid>"
 ```
 
-### 13. 자동 실행
+### 14. 자동 실행
 
 등록하지 않는다. `-Approved` 없이 실행하면 `approval_required`로 끝난다. 등록과 제거는 서로 다른 승인이다.
 

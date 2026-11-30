@@ -294,7 +294,7 @@ export class VaultDatabase {
     const result = this.write(() => {
       let expected = this.cursor(input.vaultId);
       for (const item of input.items) {
-        if (item.serverSeq !== expected + 1 || item.envelope.vault_id !== input.vaultId) {
+        if (!Number.isSafeInteger(item.serverSeq) || item.serverSeq <= expected || item.envelope.vault_id !== input.vaultId) {
           throw new CodedStoreError("cursor_gap");
         }
         expected = item.serverSeq;
@@ -539,7 +539,11 @@ export class VaultDatabase {
     };
   }
 
-  importCiphertextBatch(vaultId: string, items: readonly { envelope: EventEnvelope; serverSeq: number | null }[]):
+  importCiphertextBatch(
+    vaultId: string,
+    items: readonly { envelope: EventEnvelope; serverSeq: number | null }[],
+    deviceId: string,
+  ):
     | { ok: true; imported: number; reused: number }
     | { ok: false; reason: StoreReason } {
     const result = this.write(() => {
@@ -558,11 +562,11 @@ export class VaultDatabase {
           continue;
         }
         this.insertEvent(item.envelope, item.serverSeq === null ? "local" : "remote", item.serverSeq, "stored", null);
-        if (item.serverSeq === null) {
+        if (item.serverSeq === null && item.envelope.device_id === deviceId) {
           this.db.prepare(
             "INSERT INTO outbox (event_id, vault_id, attempts, created_at_ms) VALUES (@event_id, @vault_id, 0, @created_at_ms)",
           ).run({ event_id: item.envelope.event_id, vault_id: vaultId, created_at_ms: Date.now() });
-        } else {
+        } else if (item.serverSeq !== null) {
           seqs.push(item.serverSeq);
         }
         imported += 1;

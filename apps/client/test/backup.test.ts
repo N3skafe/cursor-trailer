@@ -13,6 +13,8 @@ import {
   createHiddenLineReader,
   exportConfirmedRecoverySecret,
   exportRecoverySecretFile,
+  parseRecoverySecretText,
+  recoverySecretFileText,
   openSealedEvent,
   restoreBackupFile,
   sealPlaintextEvent,
@@ -181,6 +183,36 @@ test("recovery export requires approval, a separate path, and a plaintext warnin
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
+});
+
+test("recovery secret text accepts the documented file and a bare secret, and rejects damaged input", () => {
+  const secret = new Uint8Array(randomBytes(32));
+  const encoded = encodeBase64Url(secret);
+  const file = parseRecoverySecretText(recoverySecretFileText(secret));
+  assert.equal(file.ok, true);
+  if (file.ok) assert.deepEqual(file.secret, secret);
+  const crlf = parseRecoverySecretText(recoverySecretFileText(secret).replaceAll("\n", "\r\n"));
+  assert.equal(crlf.ok, true);
+  const bom = parseRecoverySecretText(`\uFEFF${recoverySecretFileText(secret)}`);
+  assert.equal(bom.ok, true);
+  const bare = parseRecoverySecretText(`${encoded}\n`);
+  assert.equal(bare.ok, true);
+  if (bare.ok) assert.deepEqual(bare.secret, secret);
+  const truncated = parseRecoverySecretText(recoverySecretFileText(secret).split("\n").slice(0, 3).join("\n"));
+  assert.equal(truncated.ok, false);
+  if (!truncated.ok) assert.equal(truncated.reason, "recovery_secret_invalid");
+  const extra = parseRecoverySecretText(`${recoverySecretFileText(secret).trim()}\n${encodeBase64Url(randomBytes(32))}`);
+  assert.equal(extra.ok, false);
+  const short = parseRecoverySecretText(encodeBase64Url(randomBytes(31)));
+  assert.equal(short.ok, false);
+  const padded = parseRecoverySecretText(`${encoded}=`);
+  assert.equal(padded.ok, false);
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const last = encoded[encoded.length - 1] ?? "A";
+  const flipped = alphabet[(alphabet.indexOf(last) ^ 1) & 63] ?? "A";
+  const nonCanonical = parseRecoverySecretText(encoded.slice(0, -1) + flipped);
+  assert.equal(nonCanonical.ok, false);
+  assert.equal(JSON.stringify(nonCanonical).includes(encoded), false);
 });
 
 class FakeInput extends EventEmitter implements HiddenInput {

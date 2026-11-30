@@ -103,11 +103,22 @@ export async function saveDeviceSecrets(
   store: SecretStore,
   filePath: string,
   secrets: DeviceSecrets,
+  mode: "create" | "replace" = "replace",
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
   const protectedBytes = await store.protect(encodeDeviceSecrets(secrets));
   if (!protectedBytes.ok) return protectedBytes;
   await mkdir(path.dirname(filePath), { recursive: true });
-  await writeFile(filePath, protectedBytes.bytes);
+  if (mode === "replace") {
+    await writeFile(filePath, protectedBytes.bytes);
+    return { ok: true };
+  }
+  try {
+    await writeFile(filePath, protectedBytes.bytes, { flag: "wx" });
+  } catch (error) {
+    const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+    if (code === "EEXIST") return { ok: false, reason: "device_secrets_exist" };
+    return { ok: false, reason: "device_record_write_failed" };
+  }
   return { ok: true };
 }
 

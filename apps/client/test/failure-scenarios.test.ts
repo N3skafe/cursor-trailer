@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -269,7 +269,7 @@ test("backup export excludes the server token and import is atomic", async () =>
     assert.equal(eventFile.includes(Buffer.from(token)), false);
     assert.equal(eventFile.includes(Buffer.from(key)), false);
     assert.equal(eventFile.includes(Buffer.from("백업 본문")), false);
-    const imported = await importEventBackup({ directory: other, vaultId: VAULT_ID, source: backup });
+    const imported = await importEventBackup({ directory: other, vaultId: VAULT_ID, deviceId: DEVICE_ID, source: backup });
     assert.equal(imported.ok, true);
     const opened = openVaultDatabase(other);
     assert.equal(opened.ok, true);
@@ -281,7 +281,7 @@ test("backup export excludes the server token and import is atomic", async () =>
     assert.equal(decoded.length, 1);
     opened.database.close();
     await writeFile(path.join(backup, "events", "evil.json"), "{\"envelope\":1}");
-    const rejected = await importEventBackup({ directory: other, vaultId: VAULT_ID, source: backup });
+    const rejected = await importEventBackup({ directory: other, vaultId: VAULT_ID, deviceId: DEVICE_ID, source: backup });
     assert.equal(rejected.ok, false);
     const keyFile = path.join(directory, "key-backup.json");
     const keyBackup = await createBackupFile({
@@ -298,6 +298,77 @@ test("backup export excludes the server token and import is atomic", async () =>
     await removeDir(directory);
     await removeDir(other);
     await removeDir(path.dirname(backup));
+  }
+});
+
+test("event import on another device keeps ciphertext and does not queue that device id", async () => {
+  const directory = await tempDir();
+  const other = await tempDir();
+  const same = await tempDir();
+  const backup = path.join(await tempDir(), "backup");
+  const key = new Uint8Array(randomBytes(32));
+  const otherDevice = "44444444-4444-7444-8444-444444444444";
+  try {
+    const saved = await queue(directory, key, "다른 기기 본문");
+    const exported = await exportEventBackup({ directory, vaultId: VAULT_ID, destination: backup });
+    assert.equal(exported.ok, true);
+    const imported = await importEventBackup({
+      directory: other,
+      vaultId: VAULT_ID,
+      deviceId: otherDevice,
+      source: backup,
+    });
+    assert.equal(imported.ok, true);
+    const opened = openVaultDatabase(other);
+    assert.equal(opened.ok, true);
+    if (!opened.ok) return;
+    assert.equal(opened.database.outboxCount(VAULT_ID), 0);
+    const decoded = opened.database.listEvents(VAULT_ID).flatMap((item) => {
+      const result = openSealedEvent(item.envelope, key);
+      return result.ok ? [result.event] : [];
+    });
+    assert.equal(decoded.length, 1);
+    assert.equal(decoded[0]?.event_id, saved.event_id);
+    opened.database.close();
+    const sameImport = await importEventBackup({
+      directory: same,
+      vaultId: VAULT_ID,
+      deviceId: DEVICE_ID,
+      source: backup,
+    });
+    assert.equal(sameImport.ok, true);
+    const sameDb = openVaultDatabase(same);
+    assert.equal(sameDb.ok, true);
+    if (sameDb.ok) {
+      assert.equal(sameDb.database.outboxCount(VAULT_ID), 1);
+      sameDb.database.close();
+    }
+  } finally {
+    await removeDir(directory);
+    await removeDir(other);
+    await removeDir(same);
+    await removeDir(path.dirname(backup));
+  }
+});
+
+test("event backup export leaves a pre-existing destination in place", async () => {
+  const directory = await tempDir();
+  const parent = await tempDir();
+  const destination = path.join(parent, "backup");
+  const marker = path.join(destination, "marker.txt");
+  const key = new Uint8Array(randomBytes(32));
+  try {
+    await mkdir(destination);
+    await writeFile(marker, "keep-me");
+    await queue(directory, key, "백업 본문");
+    const exported = await exportEventBackup({ directory, vaultId: VAULT_ID, destination });
+    assert.equal(exported.ok, false);
+    if (!exported.ok) assert.equal(exported.reason, "backup_destination_exists");
+    assert.equal(await readFile(marker, "utf8"), "keep-me");
+    assert.deepEqual(await readdir(destination), ["marker.txt"]);
+  } finally {
+    await removeDir(directory);
+    await removeDir(parent);
   }
 });
 

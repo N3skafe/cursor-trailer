@@ -49,6 +49,27 @@
 - nonce, tag, ciphertext 변경과 잘못된 키는 평문을 반환하지 않음
 - 숨김 입력 불일치는 비밀을 출력하지 않음
 - 복구 파일은 명시적 승인, 백업과 다른 경로, 평문 경고, 한 번만 내보내기
+- `recoverySecretFileText` 전체와 한 줄 base64url은 32바이트로 해석하고, 잘린 파일·짧은 값·비정규 인코딩은 `recovery_secret_invalid`
+
+`apps/client/test/key-backup-cli.test.ts`
+
+- `backup key` 파일에 서버 토큰과 데이터 키 원문이 없고, 잘못된 복구 비밀은 `authentication_failed`
+- `recovery export` 결과는 문서의 여러 줄 형식이고 stdout과 stderr에 비밀이 없다
+- 기기 기록이 없거나 DPAPI가 실패하면 백업 파일을 만들지 않는다
+- 이미 있는 목적지는 덮어쓰지 않는다
+
+`apps/client/test/device-store-scripts.test.ts`
+
+- 복구 파일 전체를 표준 입력으로 넣어도 데이터 키를 복원한다
+- 이미 있는 `device-secrets.dpapi`는 덮어쓰지 않는다
+
+`apps/client/test/failure-scenarios.test.ts`의 이벤트 백업은 목적지가 이미 있으면 `backup_destination_exists`이고 그 안의 파일을 지우지 않는다.
+
+`apps/worker/test/print-token-hash.test.ts`
+
+- base64url을 디코드한 바이트의 SHA-256이 `tokenHash`와 같다
+- base64url 문자열 자체의 SHA-256과는 다르다
+- 잘못된 인코딩은 `token_invalid`이고 토큰을 출력하지 않는다
 
 `apps/client/test/seal.test.ts`의 식별자 불일치 테스트도 계속 실행한다.
 
@@ -109,7 +130,7 @@
 - 잘못된 JSON, 누락 필드, 중복, 별도 generation, 빈 대화 ID, 큰 입력, 한글 경로를 확인한다
 - 비밀 패턴은 암호문 저장 전에 마스킹되고 SQLite 파일에 원문이 없다. 패턴 필터는 완전하지 않다
 - PowerShell stdin으로 한글 프롬프트를 전달하면 `{"continue":true}`가 나오고 그 프롬프트가 암호문으로 저장된다
-- 설치 계획은 기존 Hook을 유지하고 파일을 수정하지 않는다
+- 설치 계획은 기존 Hook을 유지하고 파일을 수정하지 않는다. 소유 명령은 절대 경로 `node.exe`와 `hook-entry.js`로 적는다
 
 이 테스트의 프로젝트 등록은 메모리 SecretStore를 사용한다. PowerShell stdin 테스트만 실제 CurrentUser DPAPI로 기기 비밀과 경로 매핑을 저장한다. 두 결과를 같은 보호 수준으로 보지 않는다.
 
@@ -141,6 +162,9 @@
 - ACK를 유실하거나 저장 후 소켓을 끊어도 같은 envelope를 다시 보내 한 행만 남긴다
 - 중복 수신과 offline queue는 outbox를 성공으로 지우지 않거나, 같은 이벤트를 두 번 저장하지 않는다
 - 401과 409는 대기 없이 사용자 조치 상태가 된다
+- `quota_exceeded` 429는 다시 시도하지 않고 `user_action`에 남으며, outbox는 유지되고 다운로드는 계속된다
+- `rate_limited` 429는 기존 backoff로 다시 시도한다
+- 다른 vault가 만든 `server_seq` 공백은 `cursor_gap`이 아니다
 - 서버 순번이 로컬 커서보다 뒤로 가면 커서를 유지하고 경고한다
 - redirect 대상 서버에는 요청이 도착하지 않는다
 - 동기화 프로세스를 저장 후 종료하면 outbox가 남고, 재실행하면 한 이벤트로 끝난다
@@ -160,7 +184,9 @@
 - 서버 확인이 없으면 동기화가 오래되었다고 표시한다
 - 체크포인트 revision과 현재 git commit이 다르면 경고하고 파일 본문은 반환하지 않는다
 - 검색은 정규식을 실행하지 않고 평문 검색 DB를 만들지 않는다
-- MCP 계획 명령은 기존 서버를 유지하고 파일을 수정하지 않는다
+- 최신 50개와 최신 200개 밖의 오래된 본문은 recall·search에 나오지 않고, 최신 본문은 나온다
+- 출력이 길면 `truncated: true`이며 최신 체크포인트 본문은 남는다
+- MCP 계획 명령은 원격 `url`과 `env`를 유지하고 파일을 수정하지 않는다. 깨진 JSON은 `mcp_plan_invalid`다
 
 ## 1단계 probe
 

@@ -11,7 +11,7 @@ import type { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-import { commitSealedEvent, createDpapiSecretStore, planMcpConfig, runCli, saveDeviceSecrets, saveProjectPathMap, searchMemory, type DeviceSecrets } from "@noah/client";
+import { commitSealedEvent, createDpapiSecretStore, planMcpConfig, recallMemory, runCli, saveDeviceSecrets, saveProjectPathMap, searchMemory, type DeviceSecrets } from "@noah/client";
 import { DEVICE_ID, KEY_ID, OTHER_PROJECT_ID, PROJECT_ID, VAULT_ID, userPrompt } from "../../../test/support.ts";
 
 const SECRET = "sk-liveSECRETVALUE1234";
@@ -84,7 +84,13 @@ test("literal search stops on a time budget and does not execute the query as a 
 test("mcp plan preserves foreign servers and does not write the file", async () => {
   const directory = await tempDir();
   const mcpPath = path.join(directory, "mcp.json");
-  const original = { mcpServers: { other: { type: "stdio", command: "other.exe", args: ["stay"] } } };
+  const original = {
+    mcpServers: {
+      other: { type: "stdio", command: "other.exe", args: ["stay"], env: { KEEP: "1" }, envFile: ".env" },
+      remote: { url: "https://example.test/mcp", headers: { Authorization: "Bearer stay" } },
+      "noah-memory-bridge": { type: "stdio", command: "old.exe", args: ["old"] },
+    },
+  };
   writeFileSync(mcpPath, JSON.stringify(original));
   try {
     const cli = await runCli([
@@ -92,13 +98,109 @@ test("mcp plan preserves foreign servers and does not write the file", async () 
     ]);
     assert.equal(cli.exitCode, 0);
     assert.equal(await readFile(mcpPath, "utf8"), JSON.stringify(original));
-    const plan = planMcpConfig(original, { type: "stdio", command: process.execPath, args: ["server.js"] });
+    const planned = planMcpConfig(original, { type: "stdio", command: process.execPath, args: ["server.js"] });
+    assert.equal(planned.ok, true);
+    if (!planned.ok) return;
+    const plan = planned.plan;
     assert.equal(plan.dryRun, true);
     assert.equal(plan.callsAreNotGuaranteed, true);
     assert.equal(plan.merged.mcpServers.other?.command, "other.exe");
+    assert.equal((plan.merged.mcpServers.other?.env as { KEEP?: string } | undefined)?.KEEP, "1");
+    assert.equal(plan.merged.mcpServers.other?.envFile, ".env");
+    assert.equal(plan.merged.mcpServers.remote?.url, "https://example.test/mcp");
     assert.equal(plan.merged.mcpServers["noah-memory-bridge"]?.command, process.execPath);
     assert.equal(plan.rules.includes("이전 작업 불러오기"), true);
     assert.deepEqual(plan.rollback, original);
+    const brokenPath = path.join(directory, "broken.json");
+    writeFileSync(brokenPath, "{");
+    const broken = await runCli([
+      "mcp", "plan", "--mcp", brokenPath, "--store", directory, "--command", process.execPath, "--project-id", PROJECT_ID,
+    ]);
+    assert.equal(broken.exitCode, 1);
+    assert.equal(broken.stderr, "mcp_plan_invalid\n");
+    assert.equal(broken.stdout, "");
+    assert.equal(await readFile(brokenPath, "utf8"), "{");
+    const shaped = planMcpConfig({ mcpServers: { bad: "nope" } }, { type: "stdio", command: "node", args: [] });
+    assert.equal(shaped.ok, false);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("recall and search keep the newest events after the window fills", async () => {
+  const directory = await tempDir();
+  const key = new Uint8Array(randomBytes(32));
+  const secrets: DeviceSecrets = {
+    version: 1,
+    vaultId: VAULT_ID,
+    deviceId: DEVICE_ID,
+    keyId: KEY_ID,
+    dataKey: key,
+    serverToken: new Uint8Array(randomBytes(32)),
+    recoveryExported: false,
+  };
+  const entry = { projectId: PROJECT_ID, absolutePath: directory, optedIn: true };
+  try {
+    for (let index = 0; index < 201; index += 1) {
+      const text = index === 0 ? "OLDEST_EXCLUDED" : index === 1 ? "RECALL_ONLY_MARKER" : index === 200 ? "NEWEST_INCLUDED" : `filler ${index}`;
+      await commitSealedEvent({ directory, key, keyId: KEY_ID, event: userPrompt(text, randomUUID()) });
+    }
+    const recalled = await recallMemory({ directory, secrets, entry });
+    assert.equal(recalled.includes("NEWEST_INCLUDED"), true);
+    assert.equal(recalled.includes("OLDEST_EXCLUDED"), false);
+    const found = searchMemory({ directory, secrets, projectId: PROJECT_ID, query: "NEWEST_INCLUDED" });
+    assert.equal(found.includes("NEWEST_INCLUDED"), true);
+    const withinRecall = searchMemory({
+      directory,
+      secrets,
+      projectId: PROJECT_ID,
+      query: "RECALL_ONLY_MARKER",
+      maxEvents: 200,
+    });
+    assert.equal(withinRecall.includes("RECALL_ONLY_MARKER"), true);
+    const missed = searchMemory({ directory, secrets, projectId: PROJECT_ID, query: "RECALL_ONLY_MARKER" });
+    assert.equal(missed.includes("RECALL_ONLY_MARKER"), false);
+    const oldMiss = searchMemory({ directory, secrets, projectId: PROJECT_ID, query: "OLDEST_EXCLUDED" });
+    assert.equal(oldMiss.includes("OLDEST_EXCLUDED"), false);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("recall truncation keeps checkpoint text", async () => {
+  const directory = await tempDir();
+  const key = new Uint8Array(randomBytes(32));
+  const secrets: DeviceSecrets = {
+    version: 1,
+    vaultId: VAULT_ID,
+    deviceId: DEVICE_ID,
+    keyId: KEY_ID,
+    dataKey: key,
+    serverToken: new Uint8Array(randomBytes(32)),
+    recoveryExported: false,
+  };
+  const entry = { projectId: PROJECT_ID, absolutePath: directory, optedIn: true };
+  const statement = "최근 체크포인트 ".padEnd(240, "가");
+  try {
+    for (let index = 0; index < 24; index += 1) {
+      await commitSealedEvent({
+        directory,
+        key,
+        keyId: KEY_ID,
+        event: {
+          ...userPrompt(index === 23 ? "NEWEST_CHECKPOINT" : `${statement} ${index}`, randomUUID()),
+          event_type: "checkpoint",
+          payload: {
+            collection: { status: "collected", text: index === 23 ? "goal: NEWEST_CHECKPOINT" : `goal: ${statement} ${index}` },
+            facts: [{ source: "agent_reported", statement: index === 23 ? "NEWEST_CHECKPOINT" : `${statement} ${index}` }],
+          },
+        },
+      });
+    }
+    const recalled = await recallMemory({ directory, secrets, entry });
+    assert.equal(recalled.includes("\"truncated\":true"), true);
+    assert.equal(recalled.includes("NEWEST_CHECKPOINT"), true);
+    assert.equal(recalled.includes("output_limited"), false);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

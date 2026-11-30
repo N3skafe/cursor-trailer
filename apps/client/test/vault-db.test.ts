@@ -151,13 +151,33 @@ test("Korean and spaced paths keep ciphertext, quarantine, and cursors consisten
     assert.equal(page.ok, true);
     if (page.ok) assert.equal(page.cursor, 2);
     assert.equal(db.markRestoreComplete(VAULT_ID).ok, false);
-    const gap = db.applyDownloadPage({
+    const gapped = db.applyDownloadPage({
       vaultId: VAULT_ID,
       items: [{ serverSeq: 4, envelope: envelope("dddddddd-dddd-7ddd-8ddd-dddddddddddd", 6) }],
       classify: () => "stored",
     });
-    assert.equal(gap.ok, false);
-    assert.equal(db.cursor(VAULT_ID), 2);
+    assert.equal(gapped.ok, true);
+    if (gapped.ok) assert.equal(gapped.cursor, 4);
+    assert.equal(db.cursor(VAULT_ID), 4);
+    const backwards = db.applyDownloadPage({
+      vaultId: VAULT_ID,
+      items: [{ serverSeq: 3, envelope: envelope("eeeeeeee-eeee-7eee-8eee-eeeeeeeeeeee", 7) }],
+      classify: () => "stored",
+    });
+    assert.equal(backwards.ok, false);
+    if (!backwards.ok) assert.equal(backwards.reason, "cursor_gap");
+    assert.equal(db.cursor(VAULT_ID), 4);
+    const wrongVault = {
+      ...envelope("ffffffff-ffff-7fff-8fff-ffffffffffff", 8),
+      vault_id: "12121212-1212-7121-8121-121212121212",
+    };
+    const foreign = db.applyDownloadPage({
+      vaultId: VAULT_ID,
+      items: [{ serverSeq: 5, envelope: wrongVault }],
+      classify: () => "stored",
+    });
+    assert.equal(foreign.ok, false);
+    assert.equal(db.cursor(VAULT_ID), 4);
     const cursorBefore = db.cursor(VAULT_ID);
     const reprocessed = db.reprocess(VAULT_ID, (value) => value.key_id === KEY_ID ? "stored" : "pending_key");
     assert.equal(reprocessed.ok, true);
@@ -168,6 +188,62 @@ test("Korean and spaced paths keep ciphertext, quarantine, and cursors consisten
       assert.equal(reprocessed.restored, 1);
     }
     assert.equal(db.markRestoreComplete(VAULT_ID).ok, false);
+    db.close();
+  } finally {
+    await removeDir(directory);
+  }
+});
+
+test("a vault download accepts server_seq gaps left by another vault", async () => {
+  const directory = await tempDir();
+  const otherVault = "12121212-1212-7121-8121-121212121212";
+  try {
+    const opened = openVaultDatabase(directory);
+    assert.equal(opened.ok, true);
+    if (!opened.ok) return;
+    const db = opened.database;
+    const other = (eventId: string, nonceByte: number): EventEnvelope => ({
+      ...envelope(eventId, nonceByte),
+      vault_id: otherVault,
+    });
+    const first = db.applyDownloadPage({
+      vaultId: VAULT_ID,
+      items: [
+        { serverSeq: 2, envelope: envelope("abababab-abab-7aba-8aba-abababababab", 11) },
+        { serverSeq: 4, envelope: envelope("bcbcbcbc-bcbc-7bcb-8bcb-bcbcbcbcbcbc", 12) },
+      ],
+      classify: () => "stored",
+    });
+    assert.equal(first.ok, true);
+    if (first.ok) assert.equal(first.cursor, 4);
+    const second = db.applyDownloadPage({
+      vaultId: otherVault,
+      items: [
+        { serverSeq: 1, envelope: other("cdcdcdcd-cdcd-7cdc-8cdc-cdcdcdcdcdcd", 13) },
+        { serverSeq: 3, envelope: other("dededede-dede-7ded-8ded-dededededede", 14) },
+      ],
+      classify: () => "stored",
+    });
+    assert.equal(second.ok, true);
+    if (second.ok) assert.equal(second.cursor, 3);
+    const later = db.applyDownloadPage({
+      vaultId: VAULT_ID,
+      items: [{ serverSeq: 6, envelope: envelope("efefefef-efef-7efe-8efe-efefefefefef", 15) }],
+      classify: () => "stored",
+    });
+    assert.equal(later.ok, true);
+    if (later.ok) assert.equal(later.cursor, 6);
+    assert.equal(db.cursor(otherVault), 3);
+    const unordered = db.applyDownloadPage({
+      vaultId: VAULT_ID,
+      items: [
+        { serverSeq: 9, envelope: envelope("f1f1f1f1-f1f1-7f1f-8f1f-f1f1f1f1f1f1", 16) },
+        { serverSeq: 8, envelope: envelope("f2f2f2f2-f2f2-7f2f-8f2f-f2f2f2f2f2f2", 17) },
+      ],
+      classify: () => "stored",
+    });
+    assert.equal(unordered.ok, false);
+    assert.equal(db.cursor(VAULT_ID), 6);
     db.close();
   } finally {
     await removeDir(directory);

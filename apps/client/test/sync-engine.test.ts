@@ -23,6 +23,7 @@ import {
   RETRY_DELAY_CAP_MS,
   runCli,
   saveSyncSettings,
+  sealPlaintextEvent,
   syncOnce,
   watchSync,
   windowsPowerShellExe,
@@ -349,6 +350,96 @@ test("auth and conflict stop retrying, and a regressed server cursor is a warnin
     assert.equal(regressed.status.aligned_with_last_check, false);
   } finally {
     await server.close();
+    await removeDir(directory);
+  }
+});
+
+test("quota_exceeded is a user action and rate_limited still retries", async () => {
+  const directory = await tempDir();
+  const key = new Uint8Array(randomBytes(32));
+  const device = secrets(new Uint8Array(randomBytes(32)), key);
+  try {
+    const queued = await queueEvent(directory, key, "할당량 대기");
+    let limitedPosts = 0;
+    let limitedSleeps = 0;
+    const limited = await syncOnce({
+      directory,
+      secrets: device,
+      sleep: async () => { limitedSleeps += 1; },
+      maxAttempts: 3,
+      client: {
+        async postEvent() {
+          limitedPosts += 1;
+          if (limitedPosts === 1) return { ok: true, status: 429, body: { error: "rate_limited" }, retryAfter: "0" };
+          return { ok: true, status: 201, body: { event_id: queued.event_id, server_seq: 1 }, retryAfter: null };
+        },
+        async syncState() {
+          return { ok: true, status: 200, body: { vault_id: VAULT_ID, latest_server_seq: 0 }, retryAfter: null };
+        },
+        async listEvents() {
+          return { ok: true, status: 200, body: { events: [] }, retryAfter: null };
+        },
+      },
+    });
+    assert.equal(limited.ok, true);
+    if (!limited.ok) return;
+    assert.equal(limited.outcome, "checked");
+    assert.equal(limited.status.unsent, 0);
+    assert.equal(limitedPosts, 2);
+    assert.equal(limitedSleeps, 1);
+
+    const again = await queueEvent(directory, key, "할당량 초과");
+    const remote = sealPlaintextEvent({
+      event: userPrompt("다운로드 본문", randomUUID()),
+      key,
+      keyId: KEY_ID,
+    });
+    assert.equal(remote.ok, true);
+    if (!remote.ok) return;
+    let quotaPosts = 0;
+    let lists = 0;
+    let quotaSleeps = 0;
+    const blocked = await syncOnce({
+      directory,
+      secrets: device,
+      sleep: async () => { quotaSleeps += 1; },
+      maxAttempts: 5,
+      client: {
+        async postEvent() {
+          quotaPosts += 1;
+          return { ok: true, status: 429, body: { error: "quota_exceeded" }, retryAfter: "30" };
+        },
+        async syncState() {
+          return { ok: true, status: 200, body: { vault_id: VAULT_ID, latest_server_seq: 4 }, retryAfter: null };
+        },
+        async listEvents() {
+          lists += 1;
+          return {
+            ok: true,
+            status: 200,
+            body: { events: [{ server_seq: 4, envelope: remote.envelope }] },
+            retryAfter: null,
+          };
+        },
+      },
+    });
+    assert.equal(blocked.ok, true);
+    if (!blocked.ok) return;
+    assert.equal(blocked.outcome, "needs_user");
+    assert.equal(blocked.status.user_action, "quota_exceeded");
+    assert.equal(blocked.status.unsent, 1);
+    assert.equal(quotaPosts, 1);
+    assert.equal(quotaSleeps, 0);
+    assert.equal(lists, 1);
+    const opened = openVaultDatabase(directory);
+    assert.equal(opened.ok, true);
+    if (!opened.ok) return;
+    assert.equal(opened.database.outboxCount(VAULT_ID), 1);
+    assert.equal(opened.database.findEvent(again.event_id)?.serverSeq ?? null, null);
+    assert.equal(opened.database.cursor(VAULT_ID), 4);
+    assert.equal(opened.database.findEvent(remote.envelope.event_id) !== undefined, true);
+    opened.database.close();
+  } finally {
     await removeDir(directory);
   }
 });

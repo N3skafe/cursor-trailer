@@ -8,7 +8,7 @@ import {
 } from "@noah/protocol";
 import type { DeviceSecrets } from "./device-secrets.js";
 import { openSealedEvent } from "./seal.js";
-import { isTransientStatus, retryDelayMs } from "./sync-retry.js";
+import { isTransientStatus, responseErrorCode, retryDelayMs } from "./sync-retry.js";
 import type { SyncClient, SyncHttpResult } from "./sync-transport.js";
 import { openVaultDatabase, type DownloadClass, type SyncSnapshot } from "./vault-db.js";
 
@@ -58,7 +58,7 @@ export function publicSyncStatus(snapshot: SyncSnapshot): PublicSyncStatus {
 
 type AttemptResult =
   | { ok: true; status: number; body: unknown }
-  | { ok: false; reason: "needs_user"; action: "unauthorized" | "forbidden" | "conflict" }
+  | { ok: false; reason: "needs_user"; action: "unauthorized" | "forbidden" | "conflict" | "quota_exceeded" }
   | { ok: false; reason: "retry_exhausted" | "response_invalid" };
 
 async function attempt(
@@ -69,6 +69,9 @@ async function attempt(
 ): Promise<AttemptResult> {
   for (let attemptIndex = 0; attemptIndex < maxAttempts; attemptIndex += 1) {
     const result = await run();
+    if (result.ok && result.status === 429 && responseErrorCode(result.body) === "quota_exceeded") {
+      return { ok: false, reason: "needs_user", action: "quota_exceeded" };
+    }
     if (!result.ok || isTransientStatus(result.status)) {
       if (attemptIndex === maxAttempts - 1) return { ok: false, reason: "retry_exhausted" };
       await sleep(retryDelayMs(attemptIndex, result.ok ? result.retryAfter : null, Date.now(), random));
@@ -105,10 +108,15 @@ export async function syncOnce(input: {
   const database = opened.database;
   try {
     const vaultId = input.secrets.vaultId;
+    let quotaExceeded = false;
     for (const envelope of database.listOutbox(vaultId)) {
       const uploaded = await attempt(() => input.client.postEvent(envelope), sleep, random, maxAttempts);
       if (!uploaded.ok) {
         if (uploaded.reason === "needs_user") database.noteUserAction(vaultId, uploaded.action);
+        if (uploaded.reason === "needs_user" && uploaded.action === "quota_exceeded") {
+          quotaExceeded = true;
+          break;
+        }
         return { ok: true, outcome: uploaded.reason === "needs_user" ? "needs_user" : "retry_exhausted", status: publicSyncStatus(database.readSyncSnapshot(vaultId)) };
       }
       const parsed = postEventResponseSchema.safeParse(uploaded.body);
@@ -164,9 +172,13 @@ export async function syncOnce(input: {
       }
       after = last;
     }
-    database.noteUserAction(vaultId, null);
+    if (!quotaExceeded) database.noteUserAction(vaultId, null);
     database.noteServerCheck(vaultId, parsedState.data.latest_server_seq, warning);
-    return { ok: true, outcome: "checked", status: publicSyncStatus(database.readSyncSnapshot(vaultId)) };
+    return {
+      ok: true,
+      outcome: quotaExceeded ? "needs_user" : "checked",
+      status: publicSyncStatus(database.readSyncSnapshot(vaultId)),
+    };
   } finally {
     database.close();
   }

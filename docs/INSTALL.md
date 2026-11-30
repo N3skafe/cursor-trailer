@@ -96,12 +96,23 @@ node ".\src\mcp-probe-server.ts"
 
 ```powershell
 Set-Location -LiteralPath "W:\side_projects\cursor trailer"
-node ".\apps\client\dist\cli.js" hooks plan --hooks ".\docs\examples\hooks.json" --command "node .\apps\client\dist\hook-entry.js noah-memory-bridge-hook"
+$node = (Get-Command node).Source
+$hook = (Resolve-Path -LiteralPath ".\apps\client\dist\hook-entry.js").Path
+$hookCommand = "`"$node`" `"$hook`" noah-memory-bridge-hook"
+node ".\apps\client\dist\cli.js" hooks plan --hooks ".\docs\examples\hooks.json" --command $hookCommand
 ```
 
 위 예시는 계획만 출력한다. 대상 파일이 없으면 빈 계획이고, 파일을 새로 만들지 않는다.
 
 로컬 D1 기기 등록은 HTTP가 아니다. `--remote`와 `--production`은 거부한다. 토큰은 표준 입력으로만 넣고, 출력하지 않는다. 이 명령은 원격 데이터베이스를 만들지 않는다.
+
+기기 저장을 만든 뒤 키 백업과 복구 파일을 만든다. 복구 비밀은 인자로 넘기지 않는다. 각 명령이 숨김으로 두 번 묻는다. 두 명령에 같은 32바이트 base64url을 입력한다. 자세한 순서와 PC B 복원은 `docs/RECOVERY.md`와 `docs/DEPLOY.md`에 있다.
+
+```powershell
+Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+node ".\apps\client\dist\cli.js" backup key --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
+node ".\apps\client\dist\cli.js" recovery export --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-recovery.txt" --backup "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
+```
 
 동기화 자동 실행 스크립트는 `apps/client/scripts/sync-task.ps1`이다. `-Approved` 없이는 등록하지 않으며, 이 저장소의 테스트도 그 스위치를 넘기지 않는다.
 
