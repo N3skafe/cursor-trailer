@@ -1,8 +1,6 @@
 {
-  // Local and production database ids below are placeholders.
-  // They are not provisioned remote D1 databases.
-  // Do not run wrangler deploy, and do not run wrangler d1 without --local,
-  // until the production id is replaced after an approved wrangler d1 create.
+  // Local database_id remains a placeholder (no remote DB).
+  // Production database_id is the approved remote noah-prod D1.
   "name": "noah-memory-bridge-worker",
   "main": "src/worker.ts",
   "compatibility_date": "2026-11-15",
@@ -37,7 +35,7 @@
         {
           "binding": "DB",
           "database_name": "noah-prod",
-          "database_id": "00000000-0000-4000-8000-000000000002",
+          "database_id": "00000000-0000-4000-8000-000000000001",
           "migrations_dir": "migrations"
         }
       ]
