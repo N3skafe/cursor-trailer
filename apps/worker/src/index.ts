@@ -1,6 +1,8 @@
 export { handleVaultRequest } from "./handle.js";
 export { MemoryVaultStore } from "./memory-vault-store.js";
 export type { AppendResult, StoredEvent, VaultStore } from "./store.js";
+export { ACCOUNT_GATE_LIMITS, admitAccountRequest, readAccountGateState } from "./account-gate.js";
+export type { AccountGateDecision, AccountGateLimits, AccountGateNamespace, AccountGateState } from "./account-gate.js";
 export { handleWorkerFetch } from "./worker.js";
 export type { WorkerEnv } from "./worker.js";
 export { applyLocalSchema } from "./schema.js";

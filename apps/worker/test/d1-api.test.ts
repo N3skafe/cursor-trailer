@@ -290,6 +290,8 @@ test("local D1 binding enforces vault auth, conflicts, and quotas", async (t) =>
     assert.equal(config.includes("read_replication"), false);
     assert.equal(config.includes("\"remote\": true"), false);
     assert.equal(config.includes("ratelimits"), false);
+    assert.equal(config.includes("AccountRequestGate"), true);
+    assert.equal(config.includes("\"storage\": \"sqlite\""), true);
     const source = await readFile(path.join(root, "apps", "worker", "src", "worker.ts"), "utf8");
     const store = await readFile(path.join(root, "apps", "worker", "src", "d1-store.ts"), "utf8");
     assert.equal(source.includes("await fetch"), false);

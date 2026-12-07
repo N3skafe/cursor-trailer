@@ -4,7 +4,7 @@ Cursor Memory Bridge(project noah)는 Cursor 공식 제품이 아니다. 이 문
 
 ## 배포
 
-실제 배포 준비 완료가 아니다. 원격 D1을 만들지 않았고, 작업 스케줄러에도 등록하지 않았다. 두 물리 PC와 새 Windows 계정의 복원 절차는 실행하지 않았다.
+PC A의 원격 D1, production Worker, 계정 전체 요청 상한은 배포되어 있다. PC A 로그온 작업 `NoahMemoryBridgeSync`는 등록되어 있다. PC B 스케줄러, 두 물리 PC와 새 Windows 계정의 복원 절차는 실행하지 않았다. 최신 상태는 `docs/STATUS.md`다.
 
 ## 없는 기능
 
@@ -15,7 +15,7 @@ Cursor Memory Bridge(project noah)는 Cursor 공식 제품이 아니다. 이 문
 - 악성 서버가 이벤트를 빼먹는 것을 완전히 탐지하지 못한다.
 - 같은 Windows 사용자의 악성 프로세스를 막지 못한다.
 - JavaScript 메모리에서 비밀이 완전히 지워진다고 보장하지 않는다.
-- Workers Rate Limiting 바인딩은 넣지 않았다. 클라이언트 backoff는 한 프로세스의 재시도를 30초와 시도 횟수로 제한할 뿐, 전역 비용 제한이 아니다.
+- 계정 전체 요청 상한은 Durable Object 하나다. 60초에 120요청, UTC 하루 20,000요청을 넘으면 D1 앞에서 `rate_limited`로 멈춘다. 거부된 요청도 Worker 호출로 남는다. 클라이언트 backoff는 한 프로세스의 재시도를 30초와 시도 횟수로 제한한다.
 
 ## 모델에 들어가는 범위
 

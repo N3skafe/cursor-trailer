@@ -1,6 +1,6 @@
 # 프로토콜
 
-Cursor Memory Bridge(project noah)의 2단계 데이터 계약이다. 이 저장소는 Cursor 공식 제품이 아니다. 원격 D1과 Worker 배포는 만들지 않았다.
+Cursor Memory Bridge(project noah)의 2단계 데이터 계약이다. 이 저장소는 Cursor 공식 제품이 아니다. 이 문서는 배포 절차가 아니다. 배포 상태는 `docs/STATUS.md`에 있다.
 
 ## 범위
 

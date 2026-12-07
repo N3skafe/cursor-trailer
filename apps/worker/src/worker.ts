@@ -1,5 +1,6 @@
 import { eventEnvelopeSchema, eventsFollowServerSeq, listEventsResponseSchema, parseEventsQuery, postEventResponseSchema, publicIssues, syncStateResponseSchema } from "@noah/protocol";
 import type { D1Database } from "@cloudflare/workers-types";
+import { enforceAccountGate, type AccountGateNamespace } from "./account-gate.js";
 import { bearerTokenBytes, tokenHash } from "./auth.js";
 import { D1VaultStore } from "./d1-store.js";
 import { error, isJsonContentType, json, readLimitedBody } from "./http.js";
@@ -11,6 +12,7 @@ const AUTH_FAILURE_LIMIT = 8;
 
 export interface WorkerEnv {
   DB?: D1Database;
+  REQUEST_GATE?: AccountGateNamespace;
   NOAH_DEVICE_EVENT_QUOTA?: string;
   NOAH_DATABASE_BYTE_QUOTA?: string;
   NOAH_AUTH_FAILURE_LIMIT?: string;
@@ -54,6 +56,10 @@ async function authenticate(request: Request, db: D1Database, failureLimit: numb
 
 export async function handleWorkerFetch(request: Request, env: WorkerEnv): Promise<Response> {
   try {
+    if (env.REQUEST_GATE !== undefined) {
+      const gated = await enforceAccountGate(env.REQUEST_GATE);
+      if (!gated.ok) return gated.response;
+    }
     const body = await readLimitedBody(request);
     if (!body.ok) return body.response;
     if (env.DB === undefined) return error(503, { error: "remote_store_not_configured" });
@@ -115,11 +121,3 @@ async function postEvent(request: Request, bytes: Uint8Array, store: D1VaultStor
     server_seq: appended.server_seq,
   }));
 }
-
-const worker = {
-  async fetch(request: Request, env: WorkerEnv): Promise<Response> {
-    return handleWorkerFetch(request, env);
-  },
-};
-
-export default worker;

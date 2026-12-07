@@ -148,7 +148,7 @@ Cursor의 MCP 설정 파일은 만들지 않았다. 문서상 Cursor는 MCP 도�
 
 ## D1과 Workers
 
-D1 바인딩에서 확인한 메서드는 `prepare`, `batch`, `exec`, `withSession`, `dump`다. `dump`는 D1 알파 시기에 만든 데이터베이스에서만 동작한다고 문서가 적는다. 로컬 Worker는 `prepare().bind()` 뒤 `run`, `all`, `first`와 `batch`, `exec`를 호출한다. `withSession`과 `dump`는 호출하지 않는다. 원격 D1은 만들지 않았다.
+D1 바인딩에서 확인한 메서드는 `prepare`, `batch`, `exec`, `withSession`, `dump`다. `dump`는 D1 알파 시기에 만든 데이터베이스에서만 동작한다고 문서가 적는다. 로컬 Worker는 `prepare().bind()` 뒤 `run`, `all`, `first`와 `batch`, `exec`를 호출한다. `withSession`과 `dump`는 호출하지 않는다. 이 호환성 확인에서는 원격 D1을 만들지 않았다. 이후 PC A 배포 상태는 `docs/STATUS.md`에 있다.
 
 이후 구현에 영향을 주는 한도:
 

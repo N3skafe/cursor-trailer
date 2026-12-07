@@ -14,6 +14,13 @@ export function error(status: number, body: ApiError): Response {
   return json(status, apiErrorSchema.parse(body));
 }
 
+export function rateLimited(retryAfterSeconds: number): Response {
+  const response = error(429, { error: "rate_limited" });
+  const headers = new Headers(response.headers);
+  headers.set("retry-after", String(retryAfterSeconds));
+  return new Response(response.body, { status: 429, headers });
+}
+
 function declaredLength(request: Request): number | null | "invalid" {
   const header = request.headers.get("content-length");
   if (header === null) return null;

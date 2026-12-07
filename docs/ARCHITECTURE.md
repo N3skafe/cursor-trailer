@@ -23,7 +23,7 @@ D1 정수는 JavaScript 안전 정수보다 넓다. API의 `server_seq`는 안�
 
 Workers의 `TextDecoder` 타입은 `ignoreBOM`을 요구한다. Node 24 타입은 그렇지 않다. Worker 파서는 `{ fatal: true, ignoreBOM: false }`를 명시한다.
 
-`handleWorkerFetch`는 `DB` 바인딩이 없으면 `remote_store_not_configured`를 반환한다. 바인딩이 있으면 로컬 D1에 암호문 envelope만 저장한다. 원격 데이터베이스 생성과 배포는 하지 않는다. 스키마와 기기 등록은 `batch()`로 실행하고, 여러 await에 걸친 `BEGIN`이나 `INSERT OR REPLACE`는 쓰지 않는다.
+배포된 Worker 진입점은 `DB`와 `REQUEST_GATE`가 없으면 `remote_store_not_configured`를 반환한다. `REQUEST_GATE`는 SQLite Durable Object `AccountRequestGate` 하나이고, 모든 위치가 같은 객체에서 요청 수를 센다. 상한을 넘기거나 그 조회가 실패하면 D1을 호출하지 않는다. 바인딩이 있으면 D1에는 암호문 envelope만 저장한다. 배포 상태는 `docs/STATUS.md`에 있다. 스키마와 기기 등록은 `batch()`로 실행하고, 여러 await에 걸친 `BEGIN`이나 `INSERT OR REPLACE`는 쓰지 않는다.
 
 로컬 테스트는 Wrangler 4.162.0의 `getPlatformProxy`로 workerd 1.20261113.1 안의 D1 바인딩을 연다. `remoteBindings`는 끄고, 임시 폴더에만 상태를 둔다. 이 로컬 바인딩의 `exec()`는 여러 줄 SQL을 한 문으로 받지 못하고 첫 줄에서 `incomplete input`이 났으므로, 스키마는 문장마다 `batch()`에 넣는다.
 
