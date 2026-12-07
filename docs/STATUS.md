@@ -21,6 +21,7 @@
 - `docs/LIMITATIONS.md`
 - `docs/ARCHITECTURE.md`
 - `docs/STATUS.md`
+- `README.md`
 
 ## 2. 구현 사항
 
@@ -30,6 +31,7 @@
 - 상한 조회가 실패하거나 응답 형식이 아니면 `503` `{ "error": "store_failed" }`로 멈추고 D1을 호출하지 않는다.
 - 배포된 진입점은 `DB` 또는 `REQUEST_GATE`가 없으면 `remote_store_not_configured`를 반환한다.
 - 거부된 요청도 Worker 호출 1회로 남는다. 이 상한은 그 호출 자체를 무료로 만들지 않는다.
+- `README.md`를 포트폴리오용으로 다시 썼다. 공개 호스트, 토큰, 복구 비밀, 기기·프로젝트 식별자는 넣지 않았다.
 
 ## 3. 실행한 명령과 실제 결과
 
