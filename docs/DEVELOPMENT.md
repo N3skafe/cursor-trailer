@@ -66,3 +66,4 @@ Get-ChildItem -LiteralPath "<저장소 경로>" -Force
 | 복구 | `docs/RECOVERY.md` | 해당 없음 |
 | 한계 | `docs/LIMITATIONS.md` | 해당 없음 |
 | 배포 준비 | `docs/DEPLOY.md` | 해당 없음 |
+| 둘째 PC | `docs/PC-B.md` | 해당 없음 |

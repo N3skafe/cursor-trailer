@@ -1,6 +1,6 @@
 # ADR 0001: 런타임과 저장소
 
-- 상태: 스파이크에서 채택
+- 상태: 스파이크에서 채택. 이후 원격 배포와 PC B 실행은 이 결정을 바꾸지 않으며 `docs/STATUS.md`에 있다.
 - 날짜: 2026-11-15
 - 프로젝트: Cursor Memory Bridge (project noah). 비공식 보조 도구다.
 
@@ -42,7 +42,7 @@
 
 원격 저장소는 Cloudflare **D1**이다. Worker 바인딩의 `prepare().bind()`와 `batch()`를 이후 구현의 기본 쿼리 경로로 둔다. `exec()`는 바인딩이 없어 유지보수 쿼리에만 쓴다. 서버는 암호문만 저장하고 복호화, 요약, 벡터 검색을 하지 않는다.
 
-D1 데이터베이스와 Worker는 만들지 않았다.
+이 결정을 채택할 때 D1 데이터베이스와 Worker는 만들지 않았다. 이후 승인된 원격 생성과 배포는 `docs/STATUS.md`에 있다.
 
 ### 로컬 SQLite
 
@@ -69,9 +69,9 @@ D1 데이터베이스와 Worker는 만들지 않았다.
 
 - probe와 테스트는 Node.js 24.16.0에서 실행한다.
 - MCP SDK와 zod 버전은 잠금 파일이 고정한다.
-- D1은 아직 원격 자원이 없다.
-- 로컬 SQLite 제품 스키마는 다음 단계로 미룬다.
-- 암호 구현은 하지 않았다. 이후 암호는 `node:crypto`의 안정 API만 사용한다. 자세한 범위는 `docs/API-COMPATIBILITY.md`에 있다.
+- 이 결정 시점의 D1은 원격 자원이 없었다. 이후 원격 자원은 `docs/STATUS.md`에 있다.
+- 이 결정 시점에는 로컬 SQLite 제품 스키마를 다음 단계로 미뤘다. 이후 클라이언트는 `node:sqlite`를 사용한다.
+- 이 결정 시점에는 암호 구현을 하지 않았다. 이후 암호는 `node:crypto`의 안정 API만 사용한다. 자세한 범위는 `docs/API-COMPATIBILITY.md`에 있다.
 
 ## 근거로 본 문서
 

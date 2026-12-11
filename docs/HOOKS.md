@@ -2,7 +2,7 @@
 
 이 도구는 Cursor 공식 제품이 아니다. 5단계는 사용자가 명시적으로 등록한 프로젝트에서 관찰된 요청과 최종 응답을 로컬 암호문으로 남긴다. 내부 대화 전체, Agent thought, tool 출력, 첨부 파일 내용과 경로는 수집하지 않는다.
 
-사용자 `hooks.json`은 수정하지 않는다. 설치는 `--dry-run` 계획만 만든다.
+`hooks plan`은 파일을 쓰지 않는다. 승인 뒤에만 사용자가 계획 결과를 복사한다. PC A와 PC B의 사용자 `hooks.json`은 그 승인 뒤에 작성했다. 저장소의 `.cursor/hooks.json`은 없다.
 
 ## 프로젝트 연결
 
@@ -49,14 +49,11 @@ multi-root 작업 공간에서 등록된 프로젝트가 둘 이상이면 이벤
 
 `hooks plan`은 기존 파일을 읽기만 한다. 우리가 소유한 명령은 `noah-memory-bridge-hook` 표시가 있는 명령이다. 그 표시가 없는 기존 Hook은 유지하고, 소유한 항목만 계획에서 바꾸거나 뺀다. `failClosed` 같은 기존 보안 설정을 끄지 않는다. 출력에는 병합 결과와 원래 문서의 rollback 계획이 들어 있다.
 
-Cursor는 이 저장소를 작업 디렉터리로 두고 Hook을 실행하지 않는다. 계획의 명령은 `node.exe` 절대 경로와 `hook-entry.js` 절대 경로다. 공백이나 한글이 있으면 따옴표로 감싼다. 상대 경로 `node .\apps\client\dist\hook-entry.js`를 사용자 Hook에 넣지 않는다.
+계획의 명령은 `node.exe` 절대 경로와 `hook-entry.js` 절대 경로다. 공백이나 한글이 있으면 따옴표로 감싼다. 상대 경로 `node .\apps\client\dist\hook-entry.js`를 사용자 Hook에 넣지 않는다. PC A와 PC B는 이 절대 경로로 사용자 Hook을 실행했다.
 
 ```powershell
 Set-Location -LiteralPath "<저장소 경로>"
-$node = (Get-Command node).Source
-$hook = (Resolve-Path -LiteralPath ".\apps\client\dist\hook-entry.js").Path
-$hookCommand = "`"$node`" `"$hook`" noah-memory-bridge-hook"
-node ".\apps\client\dist\cli.js" hooks plan --hooks ".\docs\examples\hooks.json" --command $hookCommand
+node ".\apps\client\dist\cli.js" hooks plan --hooks ".\docs\examples\hooks.json" --command "noah-memory-bridge-hook"
 ```
 
-소유 표시가 있는 명령은 계획 안에서 이 프로세스의 `node.exe`와 CLI 옆 `hook-entry.js` 절대 경로로 바뀐다. 예제 파일이 없어도 명령은 계획을 출력하고 파일을 만들지 않는다. 실제 Cursor `hooks.json`에는 적용하지 않는다.
+소유 표시가 있는 명령은 계획 안에서 이 프로세스의 `node.exe`와 CLI 옆 `hook-entry.js` 절대 경로로 바뀐다. 공백이 있는 전체 명령 문자열을 PowerShell 인자로 넘기면 `C:\Program`만 남으므로, 계획에는 소유 표시만 넘긴다. 예제 파일이 없어도 명령은 계획을 출력하고 파일을 만들지 않는다. 실제 사용자 `hooks.json`에 쓰는 것은 별도 승인이며, 그 결과는 `docs/STATUS.md`에 있다.

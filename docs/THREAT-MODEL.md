@@ -28,7 +28,7 @@ Cursor Memory Bridge(project noah)는 비공식 로컬 보조 도구다. 이 초
 - `stop`에서 `followup_message`를 만들지 않는다. probe가 다음 사용자 메시지를 자동 제출하지 않는다.
 - `sessionStart`에서 `env`는 넣지 않는다. 로컬 안내 `additional_context`는 네트워크를 기다리지 않고, 기억 주입 성공을 보장하지 않는다. 이 훅은 fire-and-forget이라 응답으로 세션 생성을 막을 수 없다.
 - stdout에 프로토콜 응답 외의 로그를 쓰지 않는다.
-- Cursor 설정, `hooks.json`, `mcp.json`을 수정하지 않는다.
+- probe는 Cursor 설정, `hooks.json`, `mcp.json`을 수정하지 않는다. 수집 클라이언트의 사용자 설정 파일은 별도 승인 뒤에만 바꾸고, 그 결과는 `docs/STATUS.md`에 있다.
 
 ## 예상하는 이후 공격과 대응
 

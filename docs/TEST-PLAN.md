@@ -1,6 +1,6 @@
 # 테스트 계획
 
-실행 명령은 PowerShell에서 `npm test`다. 런타임은 Node.js 24.16.0이다. 테스트가 통과해도 Cursor 연결, workerd 실행, 원격 D1 생성이 완료된 것은 아니다.
+실행 명령은 PowerShell에서 `npm test`다. 런타임은 Node.js 24.16.0이다. 테스트가 통과해도 그 실행만으로 Cursor 연결, workerd 격리 실행, 원격 D1 생성이 끝난 것은 아니다. 원격 배포와 PC B 수동 실행은 `docs/STATUS.md`에 있다.
 
 ## 스키마
 
@@ -193,6 +193,8 @@
 루트 `test/hook-probe.test.ts`와 `test/mcp-probe.test.ts`는 계속 실행한다.
 
 ## 이 계획으로 확인하지 않는 것
+
+이 자동 테스트가 증명하지 않는 범위다. 별도로 실행한 원격 배포와 PC B 확인은 `docs/STATUS.md`에 있다.
 
 - Worker 스크립트를 workerd 격리 안에서 직접 실행하는 것. D1 바인딩은 로컬 workerd가 제공한다
 - 원격 D1 생성, 배포, read replication

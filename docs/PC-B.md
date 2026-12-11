@@ -135,11 +135,11 @@ Hook과 MCP는 PC B의 사용자 `hooks.json`과 `mcp.json`을 바꾼다. 아래
 
 ```powershell
 $node = (Get-Command node).Source
-$hook = (Resolve-Path -LiteralPath ".\apps\client\dist\hook-entry.js").Path
-$hookCommand = "`"$node`" `"$hook`" noah-memory-bridge-hook"
-node ".\apps\client\dist\cli.js" hooks plan --hooks "<기존-hooks.json>" --command $hookCommand
-node ".\apps\client\dist\cli.js" mcp plan --mcp "<기존-mcp.json>" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --command $node --project-id "<PC A project id>"
+node ".\apps\client\dist\cli.js" hooks plan --hooks "<기존-hooks.json>" --command "noah-memory-bridge-hook"
+node ".\apps\client\dist\cli.js" mcp plan --mcp "<기존-mcp.json>" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --command "$node" --project-id "<PC A project id>"
 ```
+
+PowerShell에서 공백이 있는 값을 따옴표 없이 넘기면 인자가 나뉜다. Hook 계획은 소유 표시만 넘긴다. CLI가 그 표시를 이 프로세스의 `node.exe`와 `hook-entry.js` 절대 경로로 다시 조립한다. MCP의 `--command`는 `"$node"`처럼 한 인자로 넘긴다.
 
 파일에 쓰는 것은 별도 승인 뒤다. 쓴 다음에는 Cursor를 다시 시작하고 새 채팅에서 수집되는지 확인한다.
 
@@ -151,6 +151,13 @@ node ".\apps\client\dist\cli.js" sync autostart --store "$env:LOCALAPPDATA\Curso
 
 이 출력은 등록이 아니다. 등록 명령은 `docs/DEPLOY.md` 14절에 있다.
 
-## 아직 실행하지 않은 것
+## 2026-12-12 실행 결과
 
-이 순서는 둘째 물리 PC에서 실행하지 않았다. 1단계부터 4단계까지 확인한 뒤에 5단계를 승인한다.
+둘째 Windows PC에서 1단계부터 5단계까지 승인 후 실행했다. 경로, 공개 호스트, vault·device·project 식별자, 토큰 해시는 적지 않는다. 최신 상태는 `docs/STATUS.md`다.
+
+- Node.js 24.16.0에서 `npm ci`와 `npm run build`가 끝났다. 그 PC의 npm은 11.13.0이다.
+- 키 백업과 복구 파일로 로컬 기기 저장을 만들었다. 원격 SQL은 Wrangler에 로그인된 PC A에서 실행했다. PC B 동기화가 인증에 성공한 뒤 평문 토큰 파일을 지웠다.
+- `project register`는 하지 않았다. 내려받은 기록에 프로젝트가 하나여서 그 식별자를 그 PC의 경로에 연결했다.
+- `sync once`는 `unsent` 0, `aligned_with_last_check` true였다. PC B checkpoint를 올린 뒤 PC A는 그 문장을 `memory_search`로 찾았다고 알렸다.
+- 사용자 `hooks.json`과 `mcp.json`을 계획 결과로 썼다. 저장소 안의 프로젝트 Hook·MCP 파일은 만들지 않았다. Cursor를 다시 시작한 뒤 새 프롬프트가 로컬 암호문으로 남았고 MCP 검색이 그 프롬프트를 찾았다.
+- `NoahMemoryBridgeSync`를 등록했다. 상태는 Ready이고 다음 로그온 때 시작한다. 등록한 세션에서는 작업을 시작하지 않았다. 인자에 토큰은 없다.

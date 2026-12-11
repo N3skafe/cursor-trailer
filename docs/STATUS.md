@@ -1,28 +1,31 @@
 # STATUS
 
-일시: 2026-12-11
+일시: 2026-12-12
 
-현재 단계: PC B 절차 문서 `docs/PC-B.md`를 추가했다. PC B 실행은 아직이다.
+현재 단계: PC B에서 키 복원, 기기 등록, 프로젝트 연결, 양방향 동기화, 사용자 Hook·MCP, 로그온 작업 등록까지 실행했다. 로그온 작업의 첫 실행은 다음 로그온을 기다린다.
 
-완료 상태: production Worker, sync, MCP, Windows Hook opt-in, PC A 작업 스케줄러, Durable Object `AccountRequestGate`가 배포되어 있다. 공개 호스트 이름, vault·key·device·project 식별자, D1 id, 토큰 해시는 이 문서에 적지 않는다. D1 id는 `apps/worker/wrangler.jsonc`의 production 설정에 있다. project id와 클라이언트 origin은 로컬 설정에만 있다.
+완료 상태: production Worker, sync, MCP, Windows Hook opt-in, PC A와 PC B의 작업 스케줄러, Durable Object `AccountRequestGate`가 있다. 공개 호스트 이름, vault·key·device·project 식별자, D1 id, 토큰 해시는 이 문서에 적지 않는다. D1 id는 `apps/worker/wrangler.jsonc`의 production 설정에 있다. project id와 클라이언트 origin은 로컬 설정에만 있다. `README.md`는 이번 갱신에서 바꾸지 않았다.
 
 ## 1. 변경 파일
 
-- `apps/worker/src/account-gate.ts`
-- `apps/worker/src/entry.ts`
-- `apps/worker/src/worker.ts`
-- `apps/worker/src/http.ts`
-- `apps/worker/src/index.ts`
-- `apps/worker/wrangler.jsonc`
-- `apps/worker/test/account-gate.test.ts`
-- `apps/worker/test/d1-api.test.ts`
-- `docs/DEPLOY.md`
-- `docs/D1.md`
-- `docs/LIMITATIONS.md`
-- `docs/ARCHITECTURE.md`
+이번 단계는 문서만 고쳤다. Worker 코드와 `README.md`는 바꾸지 않았다.
+
 - `docs/STATUS.md`
 - `docs/PC-B.md`
-- `README.md`
+- `docs/DEPLOY.md`
+- `docs/LIMITATIONS.md`
+- `docs/SYNC.md`
+- `docs/SECURITY-REVIEW.md`
+- `docs/RECOVERY.md`
+- `docs/INSTALL.md`
+- `docs/HOOKS.md`
+- `docs/MCP.md`
+- `docs/D1.md`
+- `docs/API-COMPATIBILITY.md`
+- `docs/TEST-PLAN.md`
+- `docs/THREAT-MODEL.md`
+- `docs/adr/0001-runtime-and-storage.md`
+- `docs/DEVELOPMENT.md`
 
 ## 2. 구현 사항
 
@@ -33,8 +36,9 @@
 - 배포된 진입점은 `DB` 또는 `REQUEST_GATE`가 없으면 `remote_store_not_configured`를 반환한다.
 - 거부된 요청도 Worker 호출 1회로 남는다. 이 상한은 그 호출 자체를 무료로 만들지 않는다.
 - `README.md`를 포트폴리오용으로 다시 썼다. 공개 호스트, 토큰, 복구 비밀, 기기·프로젝트 식별자는 넣지 않았다.
-- `docs/PC-B.md`는 둘째 PC 순서를 적는다. 비밀값, 공개 호스트, vault·project 식별자는 넣지 않고 로컬 파일에서 읽게 했다. 이 순서는 실행하지 않았다.
-- 이 PC의 npm은 12.2.3이다. Node.js 잠금은 24.16.0이고, `package-lock.json`의 lockfileVersion 3은 그대로다. `npm ls`에 버전 충돌은 없었다.
+- `docs/PC-B.md`는 둘째 PC 순서를 적는다. 비밀값, 공개 호스트, vault·project 식별자는 넣지 않고 로컬 파일에서 읽게 했다.
+- PC A의 npm은 12.2.3이다. Node.js 잠금은 24.16.0이고, `package-lock.json`의 lockfileVersion 3은 그대로다. `npm ls`에 버전 충돌은 없었다.
+- 2026-12-12에 PC B 절차를 실행했다. 자세한 결과와 이번 문서 갱신은 아래 3절과 4절에 있다.
 
 ## 3. 실행한 명령과 실제 결과
 
@@ -44,9 +48,20 @@
 - `wrangler deploy --env production`은 성공했다. Durable Object `AccountRequestGate`를 새로 만들었다. Worker 버전 식별자는 이 문서에 적지 않는다.
 - 인증 없는 `/v1/sync-state`는 401이었다.
 
+2026-12-12 PC B에서 실행한 결과:
+
+- Windows 11 Home 10.0.26300, PowerShell 5.1.26100.10068, Node.js v24.16.0, npm 11.13.0이었다. `npm ci`와 `npm run build`는 끝났다. 이 PC에서 `npm test`는 실행하지 않았다.
+- 키 백업과 복구 파일로 로컬 기기 저장을 만들었다. 복원 종료 코드는 0이고 stderr는 `token_file_is_plaintext`였다. 데이터 키만 PC A와 같다.
+- PC B의 `wrangler whoami`는 로그인되어 있지 않았다. 토큰 해시는 `token_invalid`가 아니었다. 원격 기기 SQL은 PC A에서 실행했고, 사용자는 성공했다고 알렸다. 그 뒤 PC B `sync once`는 401이 아니었다. 평문 토큰 파일은 그 동기화 뒤에 지웠다.
+- `project register`는 하지 않았다. 내려받은 기록의 프로젝트가 하나여서 그 식별자를 이 PC 경로에 `project link`했다.
+- production origin은 저장소 이력에 있던 Worker 주소 하나를 로컬 sync 설정에 저장했다. 첫 `sync once`는 `unsent` 0, `aligned_with_last_check` true, 격리 0, pending key 0이었다.
+- PC B checkpoint를 올린 뒤 `sync once`는 업로드 ACK가 있고 `unsent` 0이었다. PC A는 그 문장을 `memory_search`로 찾았다고 알렸다. 이 PC는 PC A의 검색 화면을 직접 보지 않았다.
+- 사용자 `hooks.json`과 `mcp.json`을 계획 결과로 썼다. 저장소의 `.cursor/hooks.json`과 `.cursor/mcp.json`은 없다. Cursor 재시작 뒤 새 프롬프트가 로컬 암호문으로 남았고, MCP `memory_search`가 그 프롬프트를 찾았다. `memory_status`는 이 프로젝트에 연결되어 있었다. 이어서 `sync once`도 `unsent` 0, `aligned_with_last_check` true였다.
+- `NoahMemoryBridgeSync`를 등록했다. 상태는 Ready, 트리거는 현재 사용자 로그온, 실행 파일은 `node.exe`, 인자는 `sync watch`와 저장 디렉터리다. 토큰은 인자에 없다. 이 세션에서는 작업을 시작하지 않았다.
+
 ## 4. 남은 오류와 제약
 
-- PC B 키 복원, 기기 등록, project link, PC B 스케줄러 미실행. 심각도 높음.
+- PC B 로그온 작업은 등록만 되었다. 다음 로그온 전이라 이 세션에서 watch가 시작된 것은 보지 못했다. 심각도 중간.
 - 거부된 요청도 Workers 무료 요청 수에 포함된다. 하루 20,000건에서 D1 호출은 멈추지만, 그 뒤의 429도 Worker 호출이다.
 - `getPlatformProxy`는 Worker 스크립트를 실행하지 않으므로 이 Durable Object를 그 프록시 안에서 실행하지 못한다. D1 테스트는 그 경고 뒤에도 통과했다.
 - 스케줄러가 켜져 있으면 같은 mutex 테스트는 실패한다.
@@ -55,4 +70,4 @@
 
 ## 5. 다음 단계 진입 가능 여부
 
-PC A의 계정 전체 요청 상한은 배포되었다. PC B 절차는 별도 승인 후에만 진행한다.
+PC A와 PC B의 승인된 연결 절차는 실행했다. 다음 로그온에서 `NoahMemoryBridgeSync`가 실제로 시작하는지는 아직 보지 못했다. 새 Windows 계정 복원과 GitHub 공개 전환은 하지 않았다. 원격 변경, Cursor 설정 변경, 작업 스케줄러 변경은 새 승인 없이 반복하지 않는다.

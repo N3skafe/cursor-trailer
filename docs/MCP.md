@@ -21,4 +21,4 @@ git은 인자 배열과 timeout으로 `branch`, `commit`, `dirty`만 본다. rem
 
 ## 설정
 
-`mcp plan`은 기존 MCP 설정을 병합한 계획과 rollback, 작업 시작 안내를 출력하고 파일을 쓰지 않는다. 소유 이름 `noah-memory-bridge`만 바꾼다. 다른 서버의 `url`, `headers`, `env`, `envFile`은 병합 결과와 rollback에 남긴다. 기존 JSON이 깨졌거나 서버 항목이 객체가 아니면 `mcp_plan_invalid`로 멈추고 빈 계획으로 덮어쓰는 출력을 내지 않는다. 안내의 "이전 작업 불러오기" 예시는 호출을 보장하지 않는다.
+`mcp plan`은 기존 MCP 설정을 병합한 계획과 rollback, 작업 시작 안내를 출력하고 파일을 쓰지 않는다. PowerShell에서는 `--command`에 `node.exe` 경로를 한 인자로 넘긴다. 소유 이름 `noah-memory-bridge`만 바꾼다. PC A와 PC B의 사용자 `mcp.json`은 승인 뒤에 작성했다. 저장소의 `.cursor/mcp.json`은 없다. 최신 상태는 `docs/STATUS.md`다. 다른 서버의 `url`, `headers`, `env`, `envFile`은 병합 결과와 rollback에 남긴다. 기존 JSON이 깨졌거나 서버 항목이 객체가 아니면 `mcp_plan_invalid`로 멈추고 빈 계획으로 덮어쓰는 출력을 내지 않는다. 안내의 "이전 작업 불러오기" 예시는 호출을 보장하지 않는다.

@@ -144,7 +144,7 @@ stdio 문서는 stdout을 JSON-RPC 채널로 두고 일반 로그는 stderr에 �
 
 도구는 `memory_probe` 하나다. 입력 `{ "probe": "memory-bridge-spike" }`의 출력 본문은 `memory_probe_ok`다. 다른 문자열은 `memory_probe_rejected`이며 입력값을 응답에 다시 넣지 않는다. 이 도구는 대화를 읽거나 저장하지 않는다. 도구 설명에는 호스트가 결과를 모델 입력에 넣을 수 있다고 적혀 있다.
 
-Cursor의 MCP 설정 파일은 만들지 않았다. 문서상 Cursor는 MCP 도구 실행 전에 승인을 묻는다. 그 승인 창은 여기서 확인하지 않았다.
+2026-11-15 스파이크에서는 Cursor의 MCP 설정 파일을 만들지 않았다. 문서상 Cursor는 MCP 도구 실행 전에 승인을 묻는다. 그 승인 창은 여기서 확인하지 않았다. 이후 PC A와 PC B의 사용자 `mcp.json`은 승인 뒤 작성했고, PC B는 재시작 후 `memory_search`로 방금 저장한 프롬프트를 찾았다. 최신 상태는 `docs/STATUS.md`다.
 
 ## D1과 Workers
 
@@ -171,9 +171,10 @@ D1 바인딩에서 확인한 메서드는 `prepare`, `batch`, `exec`, `withSessi
 
 ## 아직 확인하지 않은 것
 
-- Cursor 3.29.15가 2026-11-15 문서의 훅 스키마와 같은 필드를 보내는지
-- Cursor가 이 저장소의 probe를 실행하는지
-- Cursor가 `.cursor/mcp.json`으로 이 서버를 띄우는지
+2026-11-15 스파이크 기준으로 확인하지 않은 항목이다. 이후 배포와 PC B 실행은 `docs/STATUS.md`에 있다.
+
+- Cursor 3.29.15가 2026-11-15 문서의 훅 스키마와 같은 필드를 보내는지. 이 문서의 probe를 Cursor 앱이 실행하는지는 여전히 확인하지 않았다. PC B는 probe가 아니라 `hook-entry.js`로 프롬프트를 저장했다.
+- Cursor가 저장소의 `.cursor/mcp.json`으로 probe 서버를 띄우는지. 그 파일은 만들지 않았다. 사용자 `mcp.json`의 `noah-memory-bridge`는 PC B에서 도구 호출에 성공했다.
 - Node.js 24.22.3과 26.13.1에서 probe가 동작하는지
-- D1에 대한 실제 쿼리와 Workers 배포
-- DPAPI 호출
+- 2026-11-15 시점의 원격 D1 쿼리와 Workers 배포. 이후 production 배포는 끝났다.
+- 2026-11-15 시점의 DPAPI 호출. 이후 클라이언트 테스트와 PC B 복원에서 CurrentUser DPAPI를 사용했다.

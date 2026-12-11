@@ -1,6 +1,6 @@
 # 선택 설치 가이드
 
-이 문서는 로컬 probe를 실행하는 방법과, 나중에 승인하면 사용할 연결 예를 적는다. 현재 저장소는 Cursor 훅과 MCP 설정을 바꾸지 않았다. `.cursor/hooks.json`과 `.cursor/mcp.json`은 없다.
+이 문서는 로컬 probe를 실행하는 방법과, 승인 뒤 사용한 연결 예를 적는다. 저장소의 `.cursor/hooks.json`과 `.cursor/mcp.json`은 없다. PC A와 PC B의 사용자 설정은 승인 뒤 작성했다.
 
 Cursor Memory Bridge(project noah)는 Cursor 공식 제품이 아니다.
 
@@ -72,9 +72,9 @@ node ".\src\mcp-probe-server.ts"
 
 호출에 쓰는 고정 입력은 `{ "probe": "memory-bridge-spike" }`다. 성공 본문은 `memory_probe_ok`다.
 
-## 아직 적용하지 않는 Cursor 연결
+## Cursor 연결 예
 
-아래 JSON은 승인 후 수동으로 검토할 예시다. 이 단계에서는 파일을 만들지 않는다. 프로젝트 루트의 `.cursor/hooks.json`은 신뢰된 작업 폴더에서 Cursor가 실행할 수 있다.
+아래 probe JSON은 승인 전 검토용 예시다. 저장소의 `.cursor/hooks.json`과 `.cursor/mcp.json`은 만들지 않았다. PC A와 PC B의 사용자 설정에는 승인 뒤 `hook-entry.js`와 `noah-memory-bridge`를 넣었다. 그 결과는 `docs/STATUS.md`다. 프로젝트 루트의 `.cursor/hooks.json`은 신뢰된 작업 폴더에서 Cursor가 실행할 수 있다.
 
 프로젝트 훅은 프로젝트 루트가 작업 디렉터리다. 이 저장소 경로는 공백을 포함한다. 상대 경로 `.\src\hook-probe.ts`에는 공백이 없다.
 
@@ -96,10 +96,7 @@ node ".\src\mcp-probe-server.ts"
 
 ```powershell
 Set-Location -LiteralPath "<저장소 경로>"
-$node = (Get-Command node).Source
-$hook = (Resolve-Path -LiteralPath ".\apps\client\dist\hook-entry.js").Path
-$hookCommand = "`"$node`" `"$hook`" noah-memory-bridge-hook"
-node ".\apps\client\dist\cli.js" hooks plan --hooks ".\docs\examples\hooks.json" --command $hookCommand
+node ".\apps\client\dist\cli.js" hooks plan --hooks ".\docs\examples\hooks.json" --command "noah-memory-bridge-hook"
 ```
 
 위 예시는 계획만 출력한다. 대상 파일이 없으면 빈 계획이고, 파일을 새로 만들지 않는다.
@@ -127,7 +124,7 @@ Cursor가 사용자 환경의 `node`를 찾지 못하면 승인 후 다음 형�
 & "C:\Program Files\nodejs\node.exe" ".\src\hook-probe.ts"
 ```
 
-MCP 예시다. 문서의 stdio 표는 `type`과 `command`를 필수로 둔다. 이 파일도 만들지 않는다. `mcp plan`은 병합 결과와 rollback만 출력한다.
+MCP probe 예시다. 문서의 stdio 표는 `type`과 `command`를 필수로 둔다. 이 probe 파일은 만들지 않는다. `mcp plan`은 병합 결과와 rollback만 출력한다. 수집 서버의 사용자 `mcp.json`은 승인 뒤에 작성했다.
 
 ```json
 {
@@ -141,6 +138,6 @@ MCP 예시다. 문서의 stdio 표는 `type`과 `command`를 필수로 둔다. �
 }
 ```
 
-자동 테스트는 공백이 있는 프로젝트 경로에서 `process.execPath`와 스크립트 절대 경로를 인자 배열로 넘겨 호출에 성공했다. Cursor가 위 `mcp.json`을 읽는지는 확인하지 않았다.
+자동 테스트는 공백이 있는 프로젝트 경로에서 `process.execPath`와 스크립트 절대 경로를 인자 배열로 넘겨 호출에 성공했다. Cursor가 위 probe `mcp.json`을 읽는지는 확인하지 않았다. PC B는 사용자 `mcp.json`의 `noah-memory-bridge`로 `memory_search`를 호출했다.
 
-연결 확인은 사용자가 설정을 승인한 뒤의 수동 검증으로 남긴다.
+probe 예시의 연결 확인은 사용자가 설정을 승인한 뒤의 수동 검증으로 남긴다. 수집 Hook과 MCP의 실행 결과는 `docs/STATUS.md`에 있다.
