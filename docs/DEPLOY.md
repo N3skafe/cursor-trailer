@@ -200,7 +200,7 @@ Invoke-WebRequest -Uri "https://<worker-host>/v1/sync-state" -Method GET
 
 ### 10. PC B 키 복원과 기기 등록
 
-PC A의 DPAPI 파일을 복사하지 않는다. 6단계 키 백업 파일과 복구 파일만 쓴다. 표준 입력은 복구 파일 전체다. 스크립트는 그 파일에서 비밀 줄만 읽고, 파일 전체를 base64url로 디코드하지 않는다. 출력이 UTF-8이 아니면 한글 경고가 깨져 `recovery_secret_invalid`가 된다.
+PC B에서 따라 하는 순서는 `docs/PC-B.md`에 있다. PC A의 DPAPI 파일을 복사하지 않는다. 6단계 키 백업 파일과 복구 파일만 쓴다. 표준 입력은 복구 파일 전체다. 스크립트는 그 파일에서 비밀 줄만 읽고, 파일 전체를 base64url로 디코드하지 않는다. 출력이 UTF-8이 아니면 한글 경고가 깨져 `recovery_secret_invalid`가 된다.
 
 `device-secrets.dpapi`가 이미 있으면 `device_secrets_exist`이며 덮어쓰지 않는다. 복구 파일이 잘렸거나 비밀이 두 줄이거나 32바이트가 아니면 `recovery_secret_invalid`다. 비밀이 백업과 다르면 `authentication_failed`이며 기기 저장을 만들지 않는다.
 

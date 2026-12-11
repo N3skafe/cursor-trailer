@@ -1,8 +1,8 @@
 # STATUS
 
-일시: 2026-12-07
+일시: 2026-12-11
 
-현재 단계: PC A production에 계정 전체 요청 상한을 배포했다. PC B는 아직이다.
+현재 단계: PC B 절차 문서 `docs/PC-B.md`를 추가했다. PC B 실행은 아직이다.
 
 완료 상태: production Worker, sync, MCP, Windows Hook opt-in, PC A 작업 스케줄러, Durable Object `AccountRequestGate`가 배포되어 있다. 공개 호스트 이름, vault·key·device·project 식별자, D1 id, 토큰 해시는 이 문서에 적지 않는다. D1 id는 `apps/worker/wrangler.jsonc`의 production 설정에 있다. project id와 클라이언트 origin은 로컬 설정에만 있다.
 
@@ -21,6 +21,7 @@
 - `docs/LIMITATIONS.md`
 - `docs/ARCHITECTURE.md`
 - `docs/STATUS.md`
+- `docs/PC-B.md`
 - `README.md`
 
 ## 2. 구현 사항
@@ -32,6 +33,8 @@
 - 배포된 진입점은 `DB` 또는 `REQUEST_GATE`가 없으면 `remote_store_not_configured`를 반환한다.
 - 거부된 요청도 Worker 호출 1회로 남는다. 이 상한은 그 호출 자체를 무료로 만들지 않는다.
 - `README.md`를 포트폴리오용으로 다시 썼다. 공개 호스트, 토큰, 복구 비밀, 기기·프로젝트 식별자는 넣지 않았다.
+- `docs/PC-B.md`는 둘째 PC 순서를 적는다. 비밀값, 공개 호스트, vault·project 식별자는 넣지 않고 로컬 파일에서 읽게 했다. 이 순서는 실행하지 않았다.
+- 이 PC의 npm은 12.2.3이다. Node.js 잠금은 24.16.0이고, `package-lock.json`의 lockfileVersion 3은 그대로다. `npm ls`에 버전 충돌은 없었다.
 
 ## 3. 실행한 명령과 실제 결과
 

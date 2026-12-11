@@ -12,7 +12,7 @@ Cursor Memory Bridge(project noah)의 1단계 스파이크다. 이 저장소는 
 | 레지스트리 `ProductName` | `Windows 10 Home`. `DisplayVersion`은 25H2, `CurrentBuild`는 26200, `UBR`은 9974다. |
 | PowerShell | 5.1.26100.9818, Desktop |
 | Node.js | 24.16.0. `C:\Program Files\nodejs\node.exe` |
-| npm | 12.0.2 |
+| npm | 12.2.3. 2026-11-15에는 12.0.2였다. `engines`는 Node.js만 잠그므로 두 npm이 같은 lockfile을 설치한다. |
 | Node 모듈 ABI | 137 |
 | OpenSSL | 3.5.6 |
 | 번들 SQLite | 3.53.0 |

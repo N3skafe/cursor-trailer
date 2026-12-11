@@ -58,5 +58,5 @@ npm test
 - 보안: `docs/SECURITY.md`, `docs/THREAT-MODEL.md`, `docs/SECRETS.md`, `docs/RECOVERY.md`
 - 구조와 계약: `docs/ARCHITECTURE.md`, `docs/PROTOCOL.md`
 - 수집과 조회: `docs/HOOKS.md`, `docs/MCP.md`
-- 동기화와 배포: `docs/SYNC.md`, `docs/D1.md`, `docs/DEPLOY.md`
+- 동기화와 배포: `docs/SYNC.md`, `docs/D1.md`, `docs/DEPLOY.md`, `docs/PC-B.md`
 - 한계와 현재 상태: `docs/LIMITATIONS.md`, `docs/STATUS.md`
