@@ -160,4 +160,4 @@ node ".\apps\client\dist\cli.js" sync autostart --store "$env:LOCALAPPDATA\Curso
 - `project register`는 하지 않았다. 내려받은 기록에 프로젝트가 하나여서 그 식별자를 그 PC의 경로에 연결했다.
 - `sync once`는 `unsent` 0, `aligned_with_last_check` true였다. PC B checkpoint를 올린 뒤 PC A는 그 문장을 `memory_search`로 찾았다고 알렸다.
 - 사용자 `hooks.json`과 `mcp.json`을 계획 결과로 썼다. 저장소 안의 프로젝트 Hook·MCP 파일은 만들지 않았다. Cursor를 다시 시작한 뒤 새 프롬프트가 로컬 암호문으로 남았고 MCP 검색이 그 프롬프트를 찾았다.
-- `NoahMemoryBridgeSync`를 등록했다. 상태는 Ready이고 다음 로그온 때 시작한다. 등록한 세션에서는 작업을 시작하지 않았다. 인자에 토큰은 없다.
+- `NoahMemoryBridgeSync`를 등록했다. 인자에 토큰은 없다. 등록 직후에는 시작하지 않았고, 2026-12-12 같은 세션에서 처음 시작해 실행 중이다. 최신 상태는 `docs/STATUS.md`다.

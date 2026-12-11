@@ -2,7 +2,7 @@
 
 Cursor Memory Bridge(project noah)는 Cursor 공식 제품이 아니다. 이 문서는 절차와, PC A에서 이미 실행한 범위와 아직 실행하지 않은 범위를 구분한다. 한 스크립트로 묶지 않는다. 각 단계는 따로 승인한 뒤에만 실행한다.
 
-PC A에서는 원격 D1 `noah-prod` 생성, migration, production Worker 배포, 프로젝트 등록, 사용자 Hook·MCP 연결, `sync origin`과 `sync once`, 로그온 작업 `NoahMemoryBridgeSync` 등록, 계정 전체 요청 상한까지 실행했다. 2026-12-12에 PC B에서도 키 복원, 기기 등록, `project link`, 사용자 Hook·MCP, 양방향 동기화, 로그온 작업 등록을 실행했다. 공개 호스트 이름, 토큰, 토큰 해시는 이 문서에 적지 않는다. PC B 작업의 첫 실행은 다음 로그온을 기다린다. 최신 상태는 `docs/STATUS.md`다.
+PC A에서는 원격 D1 `noah-prod` 생성, migration, production Worker 배포, 프로젝트 등록, 사용자 Hook·MCP 연결, `sync origin`과 `sync once`, 로그온 작업 `NoahMemoryBridgeSync` 등록, 계정 전체 요청 상한까지 실행했다. 2026-12-12에 PC B에서도 키 복원, 기기 등록, `project link`, 사용자 Hook·MCP, 양방향 동기화, 로그온 작업 등록을 실행했다. 공개 호스트 이름, 토큰, 토큰 해시는 이 문서에 적지 않는다. PC B 작업은 2026-12-12 같은 세션에서 처음 시작되어 실행 중이다. 최신 상태는 `docs/STATUS.md`다.
 
 고정 버전: Wrangler 4.162.0, `compatibility_date` `2026-11-15`. `--latest`로 compatibility date를 바꾸지 않는다.
 
@@ -290,10 +290,10 @@ PC A에서 승인 후 이미 실행한 항목:
 - `project link`, `sync origin`, `sync once`, checkpoint 왕복
 - 사용자 `hooks.json`과 `mcp.json` 작성
 - PC B 작업 스케줄러 `NoahMemoryBridgeSync` 등록
+- PC B 로그온 작업의 첫 실행. 2026-12-12에 이 세션에서 시작했다. 등록 내용(실행 파일, 인자, 로그온 트리거)은 바꾸지 않았다.
 
 아직 실행하지 않은 항목:
 
-- PC B 로그온 작업의 첫 실행. 등록 상태는 Ready이고 다음 로그온을 기다린다.
 - 작업 제거. 제거는 등록과 다른 승인이다.
 - 새 Windows 계정 복원
 

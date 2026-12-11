@@ -4,7 +4,7 @@ Cursor Memory Bridge(project noah)는 Cursor 공식 제품이 아니다. 이 문
 
 ## 배포
 
-PC A의 원격 D1, production Worker, 계정 전체 요청 상한은 배포되어 있다. PC A와 PC B의 로그온 작업 `NoahMemoryBridgeSync`는 등록되어 있다. PC B 작업은 다음 로그온 전에 시작하지 않았다. 두 PC 사이의 서버 왕복은 2026-12-12에 확인했다. 새 Windows 계정의 복원 절차는 실행하지 않았다. 최신 상태는 `docs/STATUS.md`다.
+PC A의 원격 D1, production Worker, 계정 전체 요청 상한은 배포되어 있다. PC A와 PC B의 로그온 작업 `NoahMemoryBridgeSync`는 등록되어 있다. PC B 작업은 2026-12-12에 이 세션에서 시작되어 실행 중이다. 트리거는 로그온뿐이라, watch가 약 24시간 뒤 끝나면 다음 로그온 전까지 다시 시작하지 않는다. 두 PC 사이의 서버 왕복은 2026-12-12에 확인했다. 새 Windows 계정의 복원 절차는 실행하지 않았다. 최신 상태는 `docs/STATUS.md`다.
 
 ## 없는 기능
 

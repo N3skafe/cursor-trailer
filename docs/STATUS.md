@@ -2,13 +2,13 @@
 
 일시: 2026-12-12
 
-현재 단계: PC B에서 키 복원, 기기 등록, 프로젝트 연결, 양방향 동기화, 사용자 Hook·MCP, 로그온 작업 등록까지 실행했다. 로그온 작업의 첫 실행은 다음 로그온을 기다린다.
+현재 단계: PC B에서 키 복원, 기기 등록, 프로젝트 연결, 양방향 동기화, 사용자 Hook·MCP, 로그온 작업 등록을 마쳤다. 2026-12-12에 그 로그온 작업을 이 세션에서 처음 시작했고, 대기 중이던 로컬 암호문을 서버로 올렸다. 작업 등록 내용(실행 파일, 인자, 트리거)은 바꾸지 않았다.
 
 완료 상태: production Worker, sync, MCP, Windows Hook opt-in, PC A와 PC B의 작업 스케줄러, Durable Object `AccountRequestGate`가 있다. 공개 호스트 이름, vault·key·device·project 식별자, D1 id, 토큰 해시는 이 문서에 적지 않는다. D1 id는 `apps/worker/wrangler.jsonc`의 production 설정에 있다. project id와 클라이언트 origin은 로컬 설정에만 있다. `README.md`는 이번 갱신에서 바꾸지 않았다.
 
 ## 1. 변경 파일
 
-이번 단계는 문서만 고쳤다. Worker 코드와 `README.md`는 바꾸지 않았다.
+앞선 PC B 문서 갱신에서는 Worker 코드와 `README.md`를 바꾸지 않았다. 2026-12-12 후속 확인에서도 코드, Hook, MCP, 작업 등록 내용은 바꾸지 않았고, 상태 문장만 고쳤다. 후속으로 고친 파일은 `docs/STATUS.md`, `docs/PC-B.md`, `docs/DEPLOY.md`, `docs/LIMITATIONS.md`, `docs/SYNC.md`, `docs/SECURITY-REVIEW.md`다.
 
 - `docs/STATUS.md`
 - `docs/PC-B.md`
@@ -57,11 +57,12 @@
 - production origin은 저장소 이력에 있던 Worker 주소 하나를 로컬 sync 설정에 저장했다. 첫 `sync once`는 `unsent` 0, `aligned_with_last_check` true, 격리 0, pending key 0이었다.
 - PC B checkpoint를 올린 뒤 `sync once`는 업로드 ACK가 있고 `unsent` 0이었다. PC A는 그 문장을 `memory_search`로 찾았다고 알렸다. 이 PC는 PC A의 검색 화면을 직접 보지 않았다.
 - 사용자 `hooks.json`과 `mcp.json`을 계획 결과로 썼다. 저장소의 `.cursor/hooks.json`과 `.cursor/mcp.json`은 없다. Cursor 재시작 뒤 새 프롬프트가 로컬 암호문으로 남았고, MCP `memory_search`가 그 프롬프트를 찾았다. `memory_status`는 이 프로젝트에 연결되어 있었다. 이어서 `sync once`도 `unsent` 0, `aligned_with_last_check` true였다.
-- `NoahMemoryBridgeSync`를 등록했다. 상태는 Ready, 트리거는 현재 사용자 로그온, 실행 파일은 `node.exe`, 인자는 `sync watch`와 저장 디렉터리다. 토큰은 인자에 없다. 이 세션에서는 작업을 시작하지 않았다.
+- `NoahMemoryBridgeSync`를 등록했다. 등록 직후 상태는 Ready, 트리거는 현재 사용자 로그온, 실행 파일은 `node.exe`, 인자는 `sync watch`와 저장 디렉터리다. 토큰은 인자에 없다. 등록한 시점에는 작업을 시작하지 않았다.
+- 2026-12-12 같은 세션에서 그 작업을 시작했다. 시작 전 마지막 실행 시각은 없었고 마지막 결과는 한 번도 실행되지 않은 상태였다. 수집 경고는 0건, 업로드 시도는 0, 미전송은 18건이었다. 시작 뒤 작업 상태는 Running이고 `sync watch` 프로세스는 1개다. 동기화 종료 시 미전송은 0, `aligned_with_last_check`는 true, 서버 순번은 136이었다. 격리와 pending key는 0이다.
 
 ## 4. 남은 오류와 제약
 
-- PC B 로그온 작업은 등록만 되었다. 다음 로그온 전이라 이 세션에서 watch가 시작된 것은 보지 못했다. 심각도 중간.
+- PC B 로그온 작업은 이 세션에서 실행 중이다. 트리거는 여전히 로그온 한 번뿐이다. watch는 약 24시간 뒤 그 프로세스에서 끝나고, 절전 해제만으로는 다시 시작하지 않는다. 그 뒤 다음 로그온 전까지는 Hook이 로컬에만 남긴다. 심각도 중간.
 - 거부된 요청도 Workers 무료 요청 수에 포함된다. 하루 20,000건에서 D1 호출은 멈추지만, 그 뒤의 429도 Worker 호출이다.
 - `getPlatformProxy`는 Worker 스크립트를 실행하지 않으므로 이 Durable Object를 그 프록시 안에서 실행하지 못한다. D1 테스트는 그 경고 뒤에도 통과했다.
 - 스케줄러가 켜져 있으면 같은 mutex 테스트는 실패한다.
@@ -70,4 +71,4 @@
 
 ## 5. 다음 단계 진입 가능 여부
 
-PC A와 PC B의 승인된 연결 절차는 실행했다. 다음 로그온에서 `NoahMemoryBridgeSync`가 실제로 시작하는지는 아직 보지 못했다. 새 Windows 계정 복원과 GitHub 공개 전환은 하지 않았다. 원격 변경, Cursor 설정 변경, 작업 스케줄러 변경은 새 승인 없이 반복하지 않는다.
+PC A와 PC B의 승인된 연결 절차는 실행했다. PC B의 `NoahMemoryBridgeSync`는 이 세션에서 처음 실행되어 미전송을 비웠다. PC A는 자기 로컬 저장을 다시 받아야 그 문장을 검색할 수 있다. 새 Windows 계정 복원과 GitHub 공개 전환은 하지 않았다. 원격 스키마 변경, Cursor 설정 변경, 작업 스케줄러 등록 변경은 새 승인 없이 반복하지 않는다.

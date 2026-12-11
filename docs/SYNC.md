@@ -30,4 +30,4 @@ Hook은 네트워크를 기다리지 않는다. 로컬 저장만 하고, `sessio
 
 `apps/client/scripts/sync-task.ps1`은 현재 사용자 로그온 트리거로 작업을 등록하거나 제거한다. 관리자와 SYSTEM이 필요 없고 실행 수준은 Limited다. 실행 파일과 인자는 호출자가 넘긴다. 공백과 한글 경로는 따옴표로 감싼다. 시작 실패 시 1분 간격으로 최대 3회 다시 시작한다. 제거는 같은 작업 이름을 지운다.
 
-`-Approved`가 없으면 스케줄러를 호출하지 않고 `approval_required`로 끝난다. PC A와 PC B는 이 스크립트로 `NoahMemoryBridgeSync`를 각각 등록했다. 작업 인자는 `sync watch`와 저장 디렉터리뿐이고 토큰은 없다. PC A의 작업을 PC B로 복사하지 않는다. PC B 작업은 2026-12-12에 Ready였고, 그 세션에서는 시작하지 않았다.
+`-Approved`가 없으면 스케줄러를 호출하지 않고 `approval_required`로 끝난다. PC A와 PC B는 이 스크립트로 `NoahMemoryBridgeSync`를 각각 등록했다. 작업 인자는 `sync watch`와 저장 디렉터리뿐이고 토큰은 없다. PC A의 작업을 PC B로 복사하지 않는다. PC B 작업은 2026-12-12에 등록만 된 상태였고, 같은 날 이 세션에서 처음 시작해 실행 중이다. 최신 상태는 `docs/STATUS.md`다.
