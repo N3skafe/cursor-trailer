@@ -14,7 +14,7 @@ Cursor Memory Bridge(project noah)는 Cursor 공식 제품이 아니다. 자동 
 PC A에서 기기 저장을 만든 뒤에 실행한다. 복구 비밀은 32바이트 난수의 base64url이다. 명령 인자에 넣지 않는다. 각 명령이 숨김 입력을 두 번 묻는다. 두 명령에 같은 값을 넣는다. 백업 파일과 복구 파일은 다른 경로다. 이미 있는 파일은 덮어쓰지 않는다. 기기 기록이 없거나 DPAPI가 실패하면 파일을 만들지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 node ".\apps\client\dist\cli.js" backup key --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
 node ".\apps\client\dist\cli.js" recovery export --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-recovery.txt" --backup "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
 ```
@@ -28,7 +28,7 @@ node ".\apps\client\dist\cli.js" recovery export --store "$env:LOCALAPPDATA\Curs
 출력이 UTF-8이 아니면 한글 경고가 깨진다. 아래 할당은 이 셸의 출력 인코딩을 BOM 없는 UTF-8로 둔다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 $OutputEncoding = [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 Get-Content -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-recovery.txt" -Raw -Encoding utf8 | node ".\apps\client\scripts\restore-device-store.mjs" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --key-backup "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json" --token-file "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
 ```

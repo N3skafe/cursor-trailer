@@ -17,8 +17,8 @@ Cursor Memory Bridge(project noah)는 현재 단계에서 요청한 범위만 �
 모든 CLI와 README 실행 예시는 Windows PowerShell 기준으로 작성한다. 한글과 공백이 있는 경로를 지원한다.
 
 ```powershell
-Set-Location -LiteralPath "D:\작업\cursor trailer"
-Get-ChildItem -LiteralPath "D:\작업\cursor trailer" -Force
+Set-Location -LiteralPath "<저장소 경로>"
+Get-ChildItem -LiteralPath "<저장소 경로>" -Force
 ```
 
 ## 승인 없이 하지 않는 작업

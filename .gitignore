@@ -20,3 +20,20 @@ device-secrets.dpapi
 *-key-backup.json
 CursorMemoryBridge*
 noah-device-register.sql
+sync-settings.json
+
+# Local databases and key files
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+*.pem
+*.key
+*.pfx
+id_rsa
+id_rsa.pub
+coverage/
+tsc-*-diag.txt

@@ -27,7 +27,7 @@ alwaysApply: true
 - 공개 회원가입, 웹 대시보드, WebSocket, R2, 외부 요약 AI는 초기 범위에서 제외한다.
 
 ```powershell
-Set-Location -LiteralPath "D:\작업\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 ```
 
 ## 단계 종료 보고

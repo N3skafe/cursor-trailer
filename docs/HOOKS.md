@@ -52,7 +52,7 @@ multi-root 작업 공간에서 등록된 프로젝트가 둘 이상이면 이벤
 Cursor는 이 저장소를 작업 디렉터리로 두고 Hook을 실행하지 않는다. 계획의 명령은 `node.exe` 절대 경로와 `hook-entry.js` 절대 경로다. 공백이나 한글이 있으면 따옴표로 감싼다. 상대 경로 `node .\apps\client\dist\hook-entry.js`를 사용자 Hook에 넣지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 $node = (Get-Command node).Source
 $hook = (Resolve-Path -LiteralPath ".\apps\client\dist\hook-entry.js").Path
 $hookCommand = "`"$node`" `"$hook`" noah-memory-bridge-hook"

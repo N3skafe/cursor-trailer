@@ -38,7 +38,7 @@
 - `npm test`는 빌드, 타입 검사, lint를 통과했다. 테스트 96개 중 95개가 통과했다.
 - 실패한 1개는 `one Windows mutex blocks a second sync process`다. 실행 중인 `NoahMemoryBridgeSync`가 `Local\NoahMemoryBridgeSync`를 잡고 있어 테스트의 첫 프로세스가 잠금을 얻지 못했다. 스케줄러는 멈추지 않았다.
 - 로컬 Worker 테스트는 서로 다른 인증 헤더 120회를 통과시킨 뒤 121회째를 `429`와 `Retry-After`로 거부했다.
-- `wrangler deploy --env production`은 성공했다. Durable Object `AccountRequestGate`를 새로 만들었다. Version `00000000-0000-4000-8000-000000000001`.
+- `wrangler deploy --env production`은 성공했다. Durable Object `AccountRequestGate`를 새로 만들었다. Worker 버전 식별자는 이 문서에 적지 않는다.
 - 인증 없는 `/v1/sync-state`는 401이었다.
 
 ## 4. 남은 오류와 제약
@@ -48,6 +48,7 @@
 - `getPlatformProxy`는 Worker 스크립트를 실행하지 않으므로 이 Durable Object를 그 프록시 안에서 실행하지 못한다. D1 테스트는 그 경고 뒤에도 통과했다.
 - 스케줄러가 켜져 있으면 같은 mutex 테스트는 실패한다.
 - 이 작업은 다음 로그온에도 시작된다. 한 번 실행된 watch는 약 24시간 뒤 그 프로세스에서 끝난다.
+- GitHub 공개 전환은 하지 않았다. 과거 커밋에 운영 호스트와 식별자가 남아 있고, HEAD에서 지운 것은 그 이력을 지우지 않는다.
 
 ## 5. 다음 단계 진입 가능 여부
 

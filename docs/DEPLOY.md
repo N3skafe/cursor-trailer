@@ -80,7 +80,7 @@ Workers Free의 Durable Object는 SQLite 저장만 쓸 수 있다. 무료 한도
 작업 디렉터리는 저장소 루트다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 ```
 
 아래 단계는 한 스크립트로 이어서 실행하지 않는다.
@@ -100,7 +100,7 @@ Wrangler는 사용 텔레메트리를 수집한다고 안내했다. 끄려면 Wr
 승인 후에만 실행한다. 만들 대상은 `noah-prod` 하나다. 로컬 placeholder id로 이 명령을 실행하지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer\apps\worker"
+Set-Location -LiteralPath "<저장소 경로>\apps\worker"
 npx wrangler d1 create noah-prod
 ```
 
@@ -115,7 +115,7 @@ npx wrangler d1 create noah-prod
 3단계를 저장한 뒤에만 실행한다. `--local`을 빼면 원격이다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer\apps\worker"
+Set-Location -LiteralPath "<저장소 경로>\apps\worker"
 npx wrangler d1 migrations apply noah-prod --remote --env production
 ```
 
@@ -126,7 +126,7 @@ npx wrangler d1 migrations apply noah-prod --remote --env production
 `device-secrets.dpapi`가 이미 있으면 `device_secrets_exist`로 멈추고 덮어쓰지 않는다. 토큰 파일이 이미 있으면 `token_file_exists`로 멈추고, 그 전에 DPAPI 파일을 쓰지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 node ".\apps\client\scripts\init-device-store.mjs" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --vault-id "<vault-uuid>" --key-id "<key-uuid>" --token-file "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
 ```
 
@@ -139,7 +139,7 @@ PC A의 DPAPI 파일은 다른 PC에서 열 수 없다. 백업에는 데이터 �
 기기 기록이 없거나 DPAPI가 실패하면 파일을 만들지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 node ".\apps\client\dist\cli.js" backup key --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
 node ".\apps\client\dist\cli.js" recovery export --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-recovery.txt" --backup "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
 ```
@@ -153,14 +153,14 @@ node ".\apps\client\dist\cli.js" recovery export --store "$env:LOCALAPPDATA\Curs
 입력은 5단계 토큰 파일의 base64url 문자다. 그 파일을 파이프하거나, 같은 문자를 표준 입력에 붙인다. 스크립트는 그 문자의 SHA-256을 계산하지 않는다. 패딩 없는 base64url을 디코드한 바이트의 SHA-256 hex만 stdout에 한 줄로 쓴다. 형식 오류, 디코드 결과가 32바이트 미만, 비정규 인코딩은 stderr에 `token_invalid`만 남긴다. 토큰은 출력하지 않는다. stderr에 `token_invalid`가 나오면 SQL을 실행하지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 $hash = (Get-Content -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt" -Raw -Encoding utf8 | node ".\apps\worker\scripts\print-token-hash.mjs").Trim()
 $sql = Join-Path $env:TEMP "noah-device-register.sql"
 @(
   "INSERT INTO vaults (vault_id, created_at) VALUES ('<vault-uuid>', '<created-at>') ON CONFLICT (vault_id) DO NOTHING;"
   "INSERT INTO devices (device_id, vault_id, token_hash, revoked_at, created_at) VALUES ('<device-uuid>', '<vault-uuid>', '$hash', NULL, '<created-at>');"
 ) | Set-Content -LiteralPath $sql -Encoding utf8
-Set-Location -LiteralPath "W:\side_projects\cursor trailer\apps\worker"
+Set-Location -LiteralPath "<저장소 경로>\apps\worker"
 npx wrangler d1 execute noah-prod --remote --env production --file $sql
 Remove-Item -LiteralPath $sql
 Remove-Item -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
@@ -179,7 +179,7 @@ Remove-Item -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
 실제 `wrangler deploy` 전에 production dry-run을 본다. `--env production`이 없는 dry-run은 로컬 바인딩만 본다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer\apps\worker"
+Set-Location -LiteralPath "<저장소 경로>\apps\worker"
 npx wrangler deploy --dry-run --env production --upload-source-maps false
 npx wrangler deploy --env production
 ```
@@ -205,7 +205,7 @@ PC A의 DPAPI 파일을 복사하지 않는다. 6단계 키 백업 파일과 복
 `device-secrets.dpapi`가 이미 있으면 `device_secrets_exist`이며 덮어쓰지 않는다. 복구 파일이 잘렸거나 비밀이 두 줄이거나 32바이트가 아니면 `recovery_secret_invalid`다. 비밀이 백업과 다르면 `authentication_failed`이며 기기 저장을 만들지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 $OutputEncoding = [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
 Get-Content -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-recovery.txt" -Raw -Encoding utf8 | node ".\apps\client\scripts\restore-device-store.mjs" --store "$env:LOCALAPPDATA\CursorMemoryBridge" --key-backup "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json" --token-file "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
 ```

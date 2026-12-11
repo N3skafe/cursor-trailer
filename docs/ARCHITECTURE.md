@@ -44,11 +44,11 @@ vault 안의 서로 다른 `project_id`는 한 번의 `GET /v1/events`에 함께
 
 프로덕션 기본 디렉터리는 `%LOCALAPPDATA%\CursorMemoryBridge`다. 소스 저장소와 OneDrive, Dropbox, iCloud, Google Drive 같은 클라우드 동기화 폴더 안이면 데이터베이스를 만들지 않는다. 테스트는 임시 폴더만 연다.
 
-SQLite 파일에는 암호문 envelope, outbox, 다운로드 커서, 격리 이유 코드, 복원 상태만 둔다. 평문 대화, 검색 인덱스, 복호화 키, 프로젝트 절대경로는 넣지 않는다. 절대경로 매핑은 같은 디렉터리의 DPAPI 파일 `path-map.dpapi`에 따로 둔다.
+SQLite 파일에는 암호문 envelope, 공개 식별자, 본문 SHA-256, Hook 중복 키, outbox, 다운로드 커서, 격리 이유 코드, 복원 상태가 있다. 평문 대화, 검색 인덱스, 복호화 키, 프로젝트 절대경로는 넣지 않는다. 절대경로 매핑은 같은 디렉터리의 DPAPI 파일 `path-map.dpapi`에 따로 둔다.
 
 `journal_mode=WAL`, `synchronous=FULL`, `temp_store=MEMORY`, busy timeout 5초, 쓰기 재시도 5회를 사용한다. 이벤트와 outbox 삽입은 한 트랜잭션이고, 다운로드 페이지와 커서 갱신도 한 트랜잭션이다. outbox 행은 서버 ACK 전에 지우지 않는다. 복호화 실패는 `quarantine`, 모르는 `key_id`는 `pending_key`로 남으며 커서가 앞으로 가도 다시 처리할 수 있다. 격리나 pending 기록이 있으면 복원 상태를 `complete`로 바꾸지 않는다.
 
-Hook 중복 키와 수집 경고 코드도 같은 데이터베이스에 둔다. 중복 키는 본문 대신 정규화 본문의 digest를 포함하고, 경고 행에는 이유 코드만 있다. 프로젝트 경로와 자격 증명을 제거한 remote URL은 DPAPI 경로 매핑에만 둔다.
+Hook 중복 키와 수집 경고 코드도 같은 데이터베이스에 둔다. 중복 키는 종류, 대화 식별자, generation 식별자, 정규화 본문의 digest다. 본문은 포함하지 않는다. 경고 행에는 이유 코드만 있다. 프로젝트 경로와 자격 증명을 제거한 remote URL은 DPAPI 경로 매핑에만 둔다.
 
 이 저장소는 OS 관리자나 같은 Windows 사용자 권한의 악성 프로세스를 막지 못한다. `node:sqlite`는 여전히 릴리스 후보다.
 
@@ -57,7 +57,7 @@ Hook 중복 키와 수집 경고 코드도 같은 데이터베이스에 둔다. 
 TypeScript 6.0.3, strict, `NodeNext`다. ESLint 10.15.0과 typescript-eslint 8.72.2, `@eslint/js` 10.0.1을 쓴다. TypeScript 7.0.2는 typescript-eslint 8.72.2의 허용 범위 밖이라 잠그지 않았다. `@types/node`는 24.19.2다. Worker 타입은 `@cloudflare/workers-types` 5.20261114.1이다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 npm test
 ```
 

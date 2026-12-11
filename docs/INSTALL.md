@@ -7,7 +7,7 @@ Cursor Memory Bridge(project noah)는 Cursor 공식 제품이 아니다.
 ## 버전 확인
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version, BuildNumber
 $PSVersionTable.PSVersion
 node -v
@@ -21,7 +21,7 @@ cursor --version
 의존성을 다시 설치할 때:
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 npm ci
 ```
 
@@ -30,7 +30,7 @@ npm ci
 stdout에는 프로토콜 JSON만 나온다. 진단은 stderr에 나오며 본문, 이메일, 경로를 포함하지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 Get-Content -LiteralPath ".\test\fixtures\before-submit-prompt.json" -Raw -Encoding utf8 | node ".\src\hook-probe.ts"
 ```
 
@@ -55,7 +55,7 @@ Remove-Item Env:NOAH_HOOK_DIAG_FILE
 테스트:
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 npm test
 ```
 
@@ -64,7 +64,7 @@ npm test
 서버는 일반 로그를 stdout에 쓰지 않는다. 아래 명령은 클라이언트가 붙을 때까지 stdin을 기다린다. 자동 호출 테스트는 `npm test`가 SDK 클라이언트로 수행한다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 node ".\src\mcp-probe-server.ts"
 ```
 
@@ -95,7 +95,7 @@ node ".\src\mcp-probe-server.ts"
 수집 Hook의 설치 계획은 파일을 쓰지 않는다. 소유 표시는 `noah-memory-bridge-hook`이며, 그 표시가 없는 기존 명령은 계획에서 유지한다. 프로젝트 코드 실행을 허용하는 설정을 이 명령으로 바꾸지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 $node = (Get-Command node).Source
 $hook = (Resolve-Path -LiteralPath ".\apps\client\dist\hook-entry.js").Path
 $hookCommand = "`"$node`" `"$hook`" noah-memory-bridge-hook"
@@ -109,7 +109,7 @@ node ".\apps\client\dist\cli.js" hooks plan --hooks ".\docs\examples\hooks.json"
 기기 저장을 만든 뒤 키 백업과 복구 파일을 만든다. 복구 비밀은 인자로 넘기지 않는다. 각 명령이 숨김으로 두 번 묻는다. 두 명령에 같은 32바이트 base64url을 입력한다. 자세한 순서와 PC B 복원은 `docs/RECOVERY.md`와 `docs/DEPLOY.md`에 있다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 node ".\apps\client\dist\cli.js" backup key --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
 node ".\apps\client\dist\cli.js" recovery export --store "$env:LOCALAPPDATA\CursorMemoryBridge" --dest "$env:LOCALAPPDATA\CursorMemoryBridge-recovery.txt" --backup "$env:LOCALAPPDATA\CursorMemoryBridge-key-backup.json"
 ```
@@ -117,7 +117,7 @@ node ".\apps\client\dist\cli.js" recovery export --store "$env:LOCALAPPDATA\Curs
 동기화 자동 실행 스크립트는 `apps/client/scripts/sync-task.ps1`이다. `-Approved` 없이는 등록하지 않으며, 이 저장소의 테스트도 그 스위치를 넘기지 않는다.
 
 ```powershell
-Set-Location -LiteralPath "W:\side_projects\cursor trailer"
+Set-Location -LiteralPath "<저장소 경로>"
 $token | node ".\apps\worker\scripts\provision-local.ts" --vault-id "<vault-uuid>" --device-id "<device-uuid>"
 ```
 
