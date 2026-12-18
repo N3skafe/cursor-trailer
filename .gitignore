@@ -38,3 +38,7 @@ id_rsa
 id_rsa.pub
 coverage/
 tsc-*-diag.txt
+
+# Tool caches written when a command uses the repo directory as its profile root
+Microsoft/
+pip/
