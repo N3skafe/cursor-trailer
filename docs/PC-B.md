@@ -90,7 +90,7 @@ $sql = Join-Path $env:TEMP "noah-device-register.sql"
   "INSERT INTO devices (device_id, vault_id, token_hash, revoked_at, created_at) VALUES ('<device-uuid>', '<vault-uuid>', '<token-hash>', NULL, '<created-at>');"
 ) | Set-Content -LiteralPath $sql -Encoding utf8
 Set-Location -LiteralPath "<로그인된 PC의 저장소 경로>\apps\worker"
-npx wrangler d1 execute noah-prod --remote --env production --file $sql
+npx wrangler --config wrangler.production.local.jsonc d1 execute noah-prod --remote --env production --file $sql
 Remove-Item -LiteralPath $sql
 ```
 

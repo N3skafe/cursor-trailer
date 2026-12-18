@@ -56,13 +56,11 @@ async function authenticate(request: Request, db: D1Database, failureLimit: numb
 
 export async function handleWorkerFetch(request: Request, env: WorkerEnv): Promise<Response> {
   try {
-    if (env.REQUEST_GATE !== undefined) {
-      const gated = await enforceAccountGate(env.REQUEST_GATE);
-      if (!gated.ok) return gated.response;
-    }
+    if (env.DB === undefined || env.REQUEST_GATE === undefined) return error(503, { error: "remote_store_not_configured" });
+    const gated = await enforceAccountGate(env.REQUEST_GATE);
+    if (!gated.ok) return gated.response;
     const body = await readLimitedBody(request);
     if (!body.ok) return body.response;
-    if (env.DB === undefined) return error(503, { error: "remote_store_not_configured" });
     const auth = await authenticate(request, env.DB, positiveInt(env.NOAH_AUTH_FAILURE_LIMIT, AUTH_FAILURE_LIMIT));
     if (!auth.ok) return auth.response;
     const store = new D1VaultStore(env.DB, {

@@ -71,6 +71,9 @@ test("a denied account gate does not touch D1 and a failed gate stops", async ()
   const unclear = gate(() => ({ allow: false }) as AccountGateDecision);
   const rejected = await handleWorkerFetch(request(), { DB: db, REQUEST_GATE: unclear.namespace });
   assert.equal(rejected.status, 503);
+  const ungated = await handleWorkerFetch(request(), { DB: db });
+  assert.equal(ungated.status, 503);
+  assert.equal(await ungated.text(), JSON.stringify({ error: "remote_store_not_configured" }));
 });
 
 test("the local worker durable object enforces one shared counter", async () => {

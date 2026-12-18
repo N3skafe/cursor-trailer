@@ -23,9 +23,9 @@ D1 정수는 JavaScript 안전 정수보다 넓다. API의 `server_seq`는 안�
 
 Workers의 `TextDecoder` 타입은 `ignoreBOM`을 요구한다. Node 24 타입은 그렇지 않다. Worker 파서는 `{ fatal: true, ignoreBOM: false }`를 명시한다.
 
-배포된 Worker 진입점은 `DB`와 `REQUEST_GATE`가 없으면 `remote_store_not_configured`를 반환한다. `REQUEST_GATE`는 SQLite Durable Object `AccountRequestGate` 하나이고, 모든 위치가 같은 객체에서 요청 수를 센다. 상한을 넘기거나 그 조회가 실패하면 D1을 호출하지 않는다. 바인딩이 있으면 D1에는 암호문 envelope만 저장한다. 배포 상태는 `docs/STATUS.md`에 있다. 스키마와 기기 등록은 `batch()`로 실행하고, 여러 await에 걸친 `BEGIN`이나 `INSERT OR REPLACE`는 쓰지 않는다.
+배포된 Worker 진입점과 `handleWorkerFetch`는 `DB` 또는 `REQUEST_GATE`가 없으면 `remote_store_not_configured`를 반환한다. `REQUEST_GATE`는 SQLite Durable Object `AccountRequestGate` 하나이고, 모든 위치가 같은 객체에서 요청 수를 센다. 카운터 갱신은 `blockConcurrencyWhile` 안에서 읽고 쓴다. 상한을 넘기거나 그 조회가 실패하면 D1을 호출하지 않는다. 바인딩이 있으면 D1에는 암호문 envelope만 저장한다. 배포 상태는 `docs/STATUS.md`에 있다. 스키마와 기기 등록은 `batch()`로 실행하고, 여러 await에 걸친 `BEGIN`이나 `INSERT OR REPLACE`는 쓰지 않는다.
 
-로컬 테스트는 Wrangler 4.162.0의 `getPlatformProxy`로 workerd 1.20261113.1 안의 D1 바인딩을 연다. `remoteBindings`는 끄고, 임시 폴더에만 상태를 둔다. 이 로컬 바인딩의 `exec()`는 여러 줄 SQL을 한 문으로 받지 못하고 첫 줄에서 `incomplete input`이 났으므로, 스키마는 문장마다 `batch()`에 넣는다.
+로컬 테스트는 Wrangler 4.173.1의 `getPlatformProxy`로 workerd 1.20261208.1 안의 D1 바인딩을 연다. `remoteBindings`는 끄고, 임시 폴더에만 상태를 둔다. 이 로컬 바인딩의 `exec()`는 여러 줄 SQL을 한 문으로 받지 못하고 첫 줄에서 `incomplete input`이 났으므로, 스키마는 문장마다 `batch()`에 넣는다.
 
 계약 테스트의 메모리 저장소는 Node.js 24.16.0의 Web `Request`로 실행한다. D1 테스트는 같은 핸들러를 로컬 D1 바인딩에 연결한다. Worker 스크립트 자체를 workerd 격리 안에서 실행하는 테스트는 아직 없다.
 
@@ -54,7 +54,7 @@ Hook 중복 키와 수집 경고 코드도 같은 데이터베이스에 둔다. 
 
 ## 빌드와 검사
 
-TypeScript 6.0.3, strict, `NodeNext`다. ESLint 10.15.0과 typescript-eslint 8.72.2, `@eslint/js` 10.0.1을 쓴다. TypeScript 7.0.2는 typescript-eslint 8.72.2의 허용 범위 밖이라 잠그지 않았다. `@types/node`는 24.19.2다. Worker 타입은 `@cloudflare/workers-types` 5.20261114.1이다.
+TypeScript 6.0.3, strict, `NodeNext`다. ESLint 10.15.0과 typescript-eslint 8.75.0, `@eslint/js` 10.0.1을 쓴다. TypeScript 7.0.2는 typescript-eslint 8.75.0의 허용 범위 밖이라 잠그지 않았다. `@types/node`는 24.19.2다. Worker 타입은 `@cloudflare/workers-types` 5.20261114.1이다.
 
 ```powershell
 Set-Location -LiteralPath "<저장소 경로>"

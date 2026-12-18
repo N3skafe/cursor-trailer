@@ -12,6 +12,7 @@ import {
   provisionLocalDevice,
   resetIsolateLimits,
   revokeLocalDevice,
+  type AccountGateNamespace,
   type WorkerEnv,
 } from "@noah/worker";
 import { getPlatformProxy } from "wrangler";
@@ -49,6 +50,12 @@ function envelope(input: {
   };
 }
 
+const openGate: AccountGateNamespace = {
+  getByName() {
+    return { check: () => Promise.resolve({ allow: true }) };
+  },
+};
+
 function call(env: WorkerEnv, method: string, target: string, encoded: string | null, body?: string): Promise<Response> {
   const headers = new Headers();
   if (encoded !== null) headers.set("authorization", `Bearer ${encoded}`);
@@ -71,7 +78,7 @@ test("local D1 binding enforces vault auth, conflicts, and quotas", async (t) =>
     envFiles: [],
   });
   const db = proxy.env.DB;
-  const env: WorkerEnv = { DB: db };
+  const env: WorkerEnv = { DB: db, REQUEST_GATE: openGate };
   const first = token();
   const second = token();
   t.after(async () => {
@@ -238,7 +245,7 @@ test("local D1 binding enforces vault auth, conflicts, and quotas", async (t) =>
     const owned = token();
     const deviceId = randomUUID();
     assert.equal((await provisionLocalDevice(db, { vaultId: VAULT_ID, deviceId, token: owned.bytes })).ok, true);
-    const limited: WorkerEnv = { DB: db, NOAH_DEVICE_EVENT_QUOTA: "1" };
+    const limited: WorkerEnv = { DB: db, REQUEST_GATE: openGate, NOAH_DEVICE_EVENT_QUOTA: "1" };
     const event = envelope({ vaultId: VAULT_ID, deviceId });
     assert.equal((await call(limited, "POST", "/v1/events", owned.encoded, JSON.stringify(event))).status, 201);
     const extra = await call(limited, "POST", "/v1/events", owned.encoded, JSON.stringify(envelope({ vaultId: VAULT_ID, deviceId })));
@@ -246,7 +253,7 @@ test("local D1 binding enforces vault auth, conflicts, and quotas", async (t) =>
     assert.equal(await extra.text(), JSON.stringify({ error: "quota_exceeded" }));
     const replay = await call(limited, "POST", "/v1/events", owned.encoded, JSON.stringify(event));
     assert.equal(replay.status, 200);
-    const bytesLimited: WorkerEnv = { DB: db, NOAH_DATABASE_BYTE_QUOTA: "1" };
+    const bytesLimited: WorkerEnv = { DB: db, REQUEST_GATE: openGate, NOAH_DATABASE_BYTE_QUOTA: "1" };
     const blocked = envelope({ vaultId: VAULT_ID, deviceId: DEVICE_ID });
     const blockedResponse = await call(bytesLimited, "POST", "/v1/events", first.encoded, JSON.stringify(blocked));
     assert.equal(blockedResponse.status, 429);
@@ -255,7 +262,7 @@ test("local D1 binding enforces vault auth, conflicts, and quotas", async (t) =>
 
   await t.test("auth failures are limited inside this isolate only", async () => {
     resetIsolateLimits();
-    const limited: WorkerEnv = { DB: db, NOAH_AUTH_FAILURE_LIMIT: "2" };
+    const limited: WorkerEnv = { DB: db, REQUEST_GATE: openGate, NOAH_AUTH_FAILURE_LIMIT: "2" };
     const bad = token().encoded;
     const firstTry = await call(limited, "GET", "/v1/sync-state", bad);
     const secondTry = await call(limited, "GET", "/v1/sync-state", bad);

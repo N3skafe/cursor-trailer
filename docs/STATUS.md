@@ -4,11 +4,11 @@
 
 현재 단계: PC B에서 키 복원, 기기 등록, 프로젝트 연결, 양방향 동기화, 사용자 Hook·MCP, 로그온 작업 등록을 마쳤다. 2026-12-12에 그 로그온 작업을 이 세션에서 처음 시작했고, 대기 중이던 로컬 암호문을 서버로 올렸다. 작업 등록 내용(실행 파일, 인자, 트리거)은 바꾸지 않았다.
 
-완료 상태: production Worker, sync, MCP, Windows Hook opt-in, PC A와 PC B의 작업 스케줄러, Durable Object `AccountRequestGate`가 있다. 공개 호스트 이름, vault·key·device·project 식별자, D1 id, 토큰 해시는 이 문서에 적지 않는다. D1 id는 `apps/worker/wrangler.jsonc`의 production 설정에 있다. project id와 클라이언트 origin은 로컬 설정에만 있다. `README.md`는 이번 갱신에서 바꾸지 않았다.
+완료 상태: production Worker, sync, MCP, Windows Hook opt-in, PC A와 PC B의 작업 스케줄러, Durable Object `AccountRequestGate`가 있다. 공개 호스트 이름, vault·key·device·project 식별자, D1 id, 토큰 해시는 이 문서에 적지 않는다. D1 id는 gitignore된 `apps/worker/wrangler.production.local.jsonc`에만 있다. 커밋되는 `wrangler.jsonc`의 production `database_id`는 로컬 placeholder다. project id와 클라이언트 origin은 로컬 설정에만 있다. 상태 문서를 맞춘 뒤 같은 날짜에 `README.md`를 포트폴리오 문서로 다시 썼다. 영어 포트폴리오와 한국어 포트폴리오를 맨 위에 두고, 그 아래에 영어 기록과 한국어 기록을 두었다. 두 PC 확인 결과, 2026-11-15 자동 테스트와 물리 왕복의 차이, 남은 한계를 적었다. 공개 호스트, 토큰, 복구 비밀, vault·device·project 식별자는 넣지 않았다.
 
 ## 1. 변경 파일
 
-앞선 PC B 문서 갱신에서는 Worker 코드와 `README.md`를 바꾸지 않았다. 2026-12-12 후속 확인에서도 코드, Hook, MCP, 작업 등록 내용은 바꾸지 않았고, 상태 문장만 고쳤다. 후속으로 고친 파일은 `docs/STATUS.md`, `docs/PC-B.md`, `docs/DEPLOY.md`, `docs/LIMITATIONS.md`, `docs/SYNC.md`, `docs/SECURITY-REVIEW.md`다.
+앞선 PC B 문서 갱신에서는 Worker 코드와 `README.md`를 바꾸지 않았다. 2026-12-12 후속 확인에서도 코드, Hook, MCP, 작업 등록 내용은 바꾸지 않았고, 상태 문장만 고쳤다. 그 뒤 포트폴리오 작업에서 `README.md`와 이 상태 문장만 고쳤다. 코드, Hook, MCP, 작업 등록 내용은 바꾸지 않았다. 후속으로 고친 파일은 `docs/STATUS.md`, `docs/PC-B.md`, `docs/DEPLOY.md`, `docs/LIMITATIONS.md`, `docs/SYNC.md`, `docs/SECURITY-REVIEW.md`다.
 
 - `docs/STATUS.md`
 - `docs/PC-B.md`
@@ -36,9 +36,12 @@
 - 배포된 진입점은 `DB` 또는 `REQUEST_GATE`가 없으면 `remote_store_not_configured`를 반환한다.
 - 거부된 요청도 Worker 호출 1회로 남는다. 이 상한은 그 호출 자체를 무료로 만들지 않는다.
 - `README.md`를 포트폴리오용으로 다시 썼다. 공개 호스트, 토큰, 복구 비밀, 기기·프로젝트 식별자는 넣지 않았다.
+- 2026-12-12 후속 README는 PC B 키 복원, 원격 SQL 기기 등록, `project link`, 양방향 동기화, Hook·MCP, 로그온 작업의 첫 실행을 현재 상태로 적는다. PC B 미실행으로 남아 있던 문장은 뺐다. 새 Windows 계정 복원과 GitHub 공개 전환은 하지 않은 채로 적었다.
 - `docs/PC-B.md`는 둘째 PC 순서를 적는다. 비밀값, 공개 호스트, vault·project 식별자는 넣지 않고 로컬 파일에서 읽게 했다.
 - PC A의 npm은 12.2.3이다. Node.js 잠금은 24.16.0이고, `package-lock.json`의 lockfileVersion 3은 그대로다. `npm ls`에 버전 충돌은 없었다.
 - 2026-12-12에 PC B 절차를 실행했다. 자세한 결과와 이번 문서 갱신은 아래 3절과 4절에 있다.
+- 같은 날 높음 항목을 고쳤다. `cross-spawn`은 루트 `overrides`로 7.1.2다. `wrangler`는 4.173.1이고, 그 트리는 `ws` 8.23.1과 `workerd` 1.20261208.1을 쓴다. `allowScripts`는 그 `workerd` 버전만 허용한다. 7.1.0은 Windows 명령 주입 권고의 남은 범위에 들어 있어 7.1.2로 올렸다.
+- production D1 식별자는 gitignore된 `apps/worker/wrangler.production.local.jsonc`로 옮겼다. 커밋되는 `wrangler.jsonc`의 production `database_id`는 로컬 placeholder다. 원격 배포와 Git 이력 재작성은 하지 않았다.
 
 ## 3. 실행한 명령과 실제 결과
 
@@ -47,6 +50,9 @@
 - 로컬 Worker 테스트는 서로 다른 인증 헤더 120회를 통과시킨 뒤 121회째를 `429`와 `Retry-After`로 거부했다.
 - `wrangler deploy --env production`은 성공했다. Durable Object `AccountRequestGate`를 새로 만들었다. Worker 버전 식별자는 이 문서에 적지 않는다.
 - 인증 없는 `/v1/sync-state`는 401이었다.
+- 2026-12-12 보안 수정 뒤 `npm install`은 끝났다. 설치 스크립트 거부는 없었다. `npm audit`는 moderate 7건이고 high와 critical은 0건이었다.
+- 같은 시점의 `npm test`는 빌드, 타입 검사, lint를 통과했다. 테스트 96개 중 95개가 통과했다. 실패한 1건은 다시 `one Windows mutex blocks a second sync process`다. 첫 프로세스가 8초 안에 `acquired`를 출력하지 못했다. 스케줄러는 멈추지 않았다.
+- 새 `workerd`는 로컬 프록시에서 `AccountRequestGate` 클래스가 Worker export에 없다는 경고를 냈다. 그 경고 뒤 D1 테스트는 통과했다.
 
 2026-12-12 PC B에서 실행한 결과:
 
@@ -72,3 +78,13 @@
 ## 5. 다음 단계 진입 가능 여부
 
 PC A와 PC B의 승인된 연결 절차는 실행했다. PC B의 `NoahMemoryBridgeSync`는 이 세션에서 처음 실행되어 미전송을 비웠다. PC A는 자기 로컬 저장을 다시 받아야 그 문장을 검색할 수 있다. 새 Windows 계정 복원과 GitHub 공개 전환은 하지 않았다. 원격 스키마 변경, Cursor 설정 변경, 작업 스케줄러 등록 변경은 새 승인 없이 반복하지 않는다.
+
+## 6. 2026-12-12 마감
+
+- `AccountRequestGate.check`는 `blockConcurrencyWhile` 안에서 카운터를 읽고 저장한다.
+- `handleWorkerFetch`는 `DB` 또는 `REQUEST_GATE`가 없으면 `503` `remote_store_not_configured`를 반환하고 D1을 호출하지 않는다. D1 테스트는 허용 스텁을 넘긴다.
+- 고정 버전: `cross-spawn` 7.1.2, `wrangler` 4.173.1, `ws` 8.23.1, `workerd` 1.20261208.1, `typescript-eslint` 8.75.0, `minimatch` 11.0.12. `npm audit`는 취약점 0건이었다.
+- 같은 시점 `npm test`는 빌드, 타입 검사, lint를 통과했다. 테스트 96개 중 95개가 통과했다. 실패한 1건은 `one Windows mutex blocks a second sync process`다. 첫 프로세스가 8초 안에 `acquired`를 출력하지 못했다. 스케줄러는 멈추지 않았다.
+- HEAD의 `wrangler.jsonc`는 placeholder `database_id`만 가진다. `workers.dev`의 구체 주소는 HEAD에 없다. 원격 id 파일은 gitignore된다. 조상 커밋의 운영 주소와 식별자는 이력에 남아 있다. 이력 재작성, 원격 배포, 커밋은 하지 않았다.
+- `README.md`는 위 사실로 영어와 한국어를 맞췄다. 그 파일의 UUID는 placeholder 둘뿐이고, 구체 호스트와 토큰 원문은 없다. `Bearer`는 토큰 종류를 가리키는 단어다.
+- 이 기록을 저장한 뒤 `shutdown /s /f /t 60`으로 이 PC를 종료한다.

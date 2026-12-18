@@ -12,10 +12,12 @@ const STORAGE_KEY = "account";
  */
 export class AccountRequestGate extends DurableObject {
   async check(): Promise<AccountGateDecision> {
-    const decision = admitAccountRequest(readAccountGateState(await this.ctx.storage.get(STORAGE_KEY)), Date.now(), ACCOUNT_GATE_LIMITS);
-    if (!decision.allow) return { allow: false, retry_after_seconds: decision.retryAfterSeconds };
-    await this.ctx.storage.put(STORAGE_KEY, decision.state);
-    return { allow: true };
+    return this.ctx.blockConcurrencyWhile(async () => {
+      const decision = admitAccountRequest(readAccountGateState(await this.ctx.storage.get(STORAGE_KEY)), Date.now(), ACCOUNT_GATE_LIMITS);
+      if (!decision.allow) return { allow: false, retry_after_seconds: decision.retryAfterSeconds };
+      await this.ctx.storage.put(STORAGE_KEY, decision.state);
+      return { allow: true };
+    });
   }
 }
 

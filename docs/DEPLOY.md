@@ -4,7 +4,7 @@ Cursor Memory Bridge(project noah)는 Cursor 공식 제품이 아니다. 이 문
 
 PC A에서는 원격 D1 `noah-prod` 생성, migration, production Worker 배포, 프로젝트 등록, 사용자 Hook·MCP 연결, `sync origin`과 `sync once`, 로그온 작업 `NoahMemoryBridgeSync` 등록, 계정 전체 요청 상한까지 실행했다. 2026-12-12에 PC B에서도 키 복원, 기기 등록, `project link`, 사용자 Hook·MCP, 양방향 동기화, 로그온 작업 등록을 실행했다. 공개 호스트 이름, 토큰, 토큰 해시는 이 문서에 적지 않는다. PC B 작업은 2026-12-12 같은 세션에서 처음 시작되어 실행 중이다. 최신 상태는 `docs/STATUS.md`다.
 
-고정 버전: Wrangler 4.162.0, `compatibility_date` `2026-11-15`. `--latest`로 compatibility date를 바꾸지 않는다.
+고정 버전: Wrangler 4.173.1, `compatibility_date` `2026-11-15`. `--latest`로 compatibility date를 바꾸지 않는다.
 
 ## 무료 한도
 
@@ -59,9 +59,9 @@ Workers Free의 Durable Object는 SQLite 저장만 쓸 수 있다. 무료 한도
 | 환경 | database_name | database_id | 실제 원격 DB |
 | --- | --- | --- | --- |
 | 기본(로컬) | `noah-local-test` | `00000000-0000-4000-8000-000000000001` | 없음. placeholder |
-| `production` | `noah-prod` | `apps/worker/wrangler.jsonc`의 `env.production` | 있음. 원격 migration을 적용했다 |
+| `production` | `noah-prod` | gitignore된 `apps/worker/wrangler.production.local.jsonc` | 있음. 원격 migration을 적용했다 |
 
-로컬 placeholder와 production id를 같은 값으로 바꾸지 않는다. `remote: true`를 넣지 않는다. production id는 `00000000-0000-4000-8000-000000000002`가 아니다.
+커밋되는 `apps/worker/wrangler.jsonc`의 production `database_id`는 로컬 placeholder `00000000-0000-4000-8000-000000000001`이다. 원격 id는 그 gitignore 파일에만 둔다. `remote: true`를 넣지 않는다.
 
 ## 이 PC에서 실행한 검사
 
@@ -108,7 +108,7 @@ npx wrangler d1 create noah-prod
 
 ### 3. DB binding
 
-승인 후에만 `apps/worker/wrangler.jsonc`의 `env.production` 안 `database_id`를 2단계 값으로 바꾼다. PC A는 이 교체를 마쳤다. 이미 원격 id가 있으면 다시 바꾸지 않는다. `database_name`은 `noah-prod`, binding 이름은 `DB`로 둔다. 기본 환경의 `noah-local-test` id는 바꾸지 않는다.
+승인 후에만 `apps/worker/wrangler.jsonc`를 `wrangler.production.local.jsonc`로 복사하고, 그 복사본의 production `database_id`만 2단계 값으로 둔다. 그 파일은 커밋하지 않는다. 커밋되는 `wrangler.jsonc`의 production id는 placeholder로 둔다. PC A는 원격 id를 이 로컬 파일로 옮겼다. `database_name`은 `noah-prod`, binding 이름은 `DB`로 둔다. 기본 환경의 `noah-local-test` id는 바꾸지 않는다.
 
 ### 4. 원격 migration
 
@@ -116,7 +116,7 @@ npx wrangler d1 create noah-prod
 
 ```powershell
 Set-Location -LiteralPath "<저장소 경로>\apps\worker"
-npx wrangler d1 migrations apply noah-prod --remote --env production
+npx wrangler --config wrangler.production.local.jsonc d1 migrations apply noah-prod --remote --env production
 ```
 
 ### 5. PC A 기기 저장
@@ -161,7 +161,7 @@ $sql = Join-Path $env:TEMP "noah-device-register.sql"
   "INSERT INTO devices (device_id, vault_id, token_hash, revoked_at, created_at) VALUES ('<device-uuid>', '<vault-uuid>', '$hash', NULL, '<created-at>');"
 ) | Set-Content -LiteralPath $sql -Encoding utf8
 Set-Location -LiteralPath "<저장소 경로>\apps\worker"
-npx wrangler d1 execute noah-prod --remote --env production --file $sql
+npx wrangler --config wrangler.production.local.jsonc d1 execute noah-prod --remote --env production --file $sql
 Remove-Item -LiteralPath $sql
 Remove-Item -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
 ```
@@ -180,13 +180,13 @@ Remove-Item -LiteralPath "$env:LOCALAPPDATA\CursorMemoryBridge-token.txt"
 
 ```powershell
 Set-Location -LiteralPath "<저장소 경로>\apps\worker"
-npx wrangler deploy --dry-run --env production --upload-source-maps false
-npx wrangler deploy --env production
+npx wrangler --config wrangler.production.local.jsonc deploy --dry-run --env production --upload-source-maps false
+npx wrangler --config wrangler.production.local.jsonc deploy --env production
 ```
 
 `--latest`, `--upload-source-maps`, `--logpush`를 붙이지 않는다. dry-run이 로그인이나 원격 변경을 요구하면 멈추고 승인 뒤에만 다시 실행한다.
 
-2026-11-16의 production dry-run은 로그인 없이 끝났고, 그 시점에는 배포하지 않았다. 이후 승인한 `wrangler deploy --env production`은 성공했다. 공개 호스트와 Worker 버전은 여기에 반복하지 않는다. PC A는 그 배포본으로 `sync once`까지 확인했다.
+2026-11-16의 production dry-run은 로그인 없이 끝났고, 그 시점에는 배포하지 않았다. 이후 승인한 `wrangler deploy --env production`은 성공했다. 그 실행은 원격 id가 커밋된 설정에 있던 때다. 이후의 원격 명령은 `--config wrangler.production.local.jsonc`를 붙인다. 공개 호스트와 Worker 버전은 여기에 반복하지 않는다. PC A는 그 배포본으로 `sync once`까지 확인했다.
 
 ### 9. HTTPS 확인
 
@@ -279,6 +279,8 @@ PC A에서 승인 후 이미 실행한 항목:
 - `wrangler d1 migrations apply noah-prod --remote --env production`
 - 원격 `vaults`·`devices` 해시 등록
 - `wrangler deploy --env production` (`AccountRequestGate` 포함)
+
+이 목록은 당시 실행한 명령이다. 같은 원격 명령을 다시 실행할 때는 `--config wrangler.production.local.jsonc`를 붙인다.
 - 사용자 `hooks.json`과 `mcp.json` 수정
 - `sync origin`과 `sync once`
 - PC A 작업 스케줄러 `NoahMemoryBridgeSync` 등록

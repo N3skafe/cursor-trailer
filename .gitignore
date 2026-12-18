@@ -10,6 +10,7 @@ apps/worker/.local-d1/
 !.env.example
 .dev.vars
 .dev.vars.*
+apps/worker/wrangler.production.local.jsonc
 
 # Device secrets and provisioning artifacts (LOCALAPPDATA copies must not land in git)
 *.dpapi
