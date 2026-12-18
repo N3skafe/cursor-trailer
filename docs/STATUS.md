@@ -73,7 +73,7 @@
 - `getPlatformProxy`는 Worker 스크립트를 실행하지 않으므로 이 Durable Object를 그 프록시 안에서 실행하지 못한다. D1 테스트는 그 경고 뒤에도 통과했다.
 - 스케줄러가 켜져 있으면 같은 mutex 테스트는 실패한다.
 - 이 작업은 다음 로그온에도 시작된다. 한 번 실행된 watch는 약 24시간 뒤 그 프로세스에서 끝난다.
-- GitHub 공개 전환은 하지 않았다. 과거 커밋에 운영 호스트와 식별자가 남아 있고, HEAD에서 지운 것은 그 이력을 지우지 않는다.
+- GitHub 공개 전환은 하지 않았다. 운영 호스트와 식별자는 이 저장소 이력에서 지웠다. 예전 clone은 pull로 잇지 않고 새 이력으로 맞춘다.
 
 ## 5. 다음 단계 진입 가능 여부
 
@@ -85,6 +85,6 @@ PC A와 PC B의 승인된 연결 절차는 실행했다. PC B의 `NoahMemoryBrid
 - `handleWorkerFetch`는 `DB` 또는 `REQUEST_GATE`가 없으면 `503` `remote_store_not_configured`를 반환하고 D1을 호출하지 않는다. D1 테스트는 허용 스텁을 넘긴다.
 - 고정 버전: `cross-spawn` 7.1.2, `wrangler` 4.173.1, `ws` 8.23.1, `workerd` 1.20261208.1, `typescript-eslint` 8.75.0, `minimatch` 11.0.12. `npm audit`는 취약점 0건이었다.
 - 같은 시점 `npm test`는 빌드, 타입 검사, lint를 통과했다. 테스트 96개 중 95개가 통과했다. 실패한 1건은 `one Windows mutex blocks a second sync process`다. 첫 프로세스가 8초 안에 `acquired`를 출력하지 못했다. 스케줄러는 멈추지 않았다.
-- HEAD의 `wrangler.jsonc`는 placeholder `database_id`만 가진다. `workers.dev`의 구체 주소는 HEAD에 없다. 원격 id 파일은 gitignore된다. 조상 커밋의 운영 주소와 식별자는 이력에 남아 있다. 이력 재작성, 원격 배포, 커밋은 하지 않았다.
+- HEAD의 `wrangler.jsonc`는 placeholder `database_id`만 가진다. `workers.dev`의 구체 주소는 이 이력에 없다. 원격 id 파일은 gitignore된다. 운영 주소와 식별자는 이 저장소 이력에서 지웠다. 예전 clone은 새 이력으로 맞춘다. 원격 배포와 공개 전환은 하지 않았다.
 - `README.md`는 위 사실로 영어와 한국어를 맞췄다. 그 파일의 UUID는 placeholder 둘뿐이고, 구체 호스트와 토큰 원문은 없다. `Bearer`는 토큰 종류를 가리키는 단어다.
 - 이 기록을 저장한 뒤 `shutdown /s /f /t 60`으로 이 PC를 종료한다.

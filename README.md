@@ -43,7 +43,7 @@ Still open, on purpose in this write-up:
 - The server reads the whole vault. `project_id` is a random id, not an authorization boundary. Project separation is the MCP process argument.
 - Same-user malware and a compromised PC are outside the defense. JavaScript memory is not guaranteed to be wiped. There is no automatic key rotation.
 - On 2026-11-15, `npm audit` exited 1 with 7 moderate findings in `minimatch` through `typescript-eslint`. The suggested downgrade was not applied. On 2026-12-12, before the pins, `npm ci` reported 7 moderate, 3 high, and 1 critical. After pinning `cross-spawn` 7.1.2, `wrangler` 4.173.1 with `ws` 8.23.1 and `workerd` 1.20261208.1, `typescript-eslint` 8.75.0, and `minimatch` 11.0.12, `npm audit` reported 0 vulnerabilities. Sealing, DPAPI, and D1 do not import those packages. The MCP client SDK used by tests depends on `cross-spawn`.
-- The committed `apps/worker/wrangler.jsonc` production `database_id` is the local placeholder `00000000-0000-4000-8000-000000000001`. The remote id is only in gitignored `apps/worker/wrangler.production.local.jsonc`. Ancestor commits still contain an operational host name and vault, key, device, project, D1, and Worker version identifiers. History was not rewritten, and this file does not repeat those values.
+- The committed `apps/worker/wrangler.jsonc` production `database_id` is the local placeholder `00000000-0000-4000-8000-000000000001`. The remote id is only in gitignored `apps/worker/wrangler.production.local.jsonc`. The repository history was rewritten so those operational values are not in these commits. An old clone has to be replaced, not pulled.
 - `node:sqlite` is still a release candidate. The local database uses it.
 
 Public signup, a web dashboard, WebSocket, R2, and an external summary model are outside this version.
@@ -81,7 +81,7 @@ Public signup, a web dashboard, WebSocket, R2, and an external summary model are
 - 서버의 읽기 범위는 vault 전체다. `project_id`는 무작위 식별자이며 권한 경계가 아니다. 프로젝트 분리는 MCP 프로세스 인자에서 한다.
 - 같은 사용자 권한의 악성 프로세스와 감염된 PC는 방어 범위가 아니다. JavaScript 메모리의 비밀이 완전히 지워진다고 보장하지 않는다. 자동 키 교체는 없다.
 - 2026-11-15 `npm audit`는 종료 코드 1, moderate 7건이었다. `typescript-eslint`가 가져온 `minimatch`였고, 제안된 다운그레이드는 적용하지 않았다. 2026-12-12 고정 전 `npm ci`는 moderate 7, high 3, critical 1을 보고했다. `cross-spawn` 7.1.2, `wrangler` 4.173.1(`ws` 8.23.1, `workerd` 1.20261208.1), `typescript-eslint` 8.75.0, `minimatch` 11.0.12로 고정한 뒤 `npm audit`는 취약점 0건이었다. 봉인, DPAPI, D1은 그 패키지를 import하지 않는다. 테스트가 쓰는 MCP 클라이언트 SDK는 `cross-spawn`에 의존한다.
-- 커밋되는 `apps/worker/wrangler.jsonc`의 production `database_id`는 로컬 placeholder `00000000-0000-4000-8000-000000000001`이다. 원격 id는 gitignore된 `apps/worker/wrangler.production.local.jsonc`에만 있다. 조상 커밋에는 운영 호스트 이름과 vault, key, device, project, D1, Worker 버전 식별자가 남아 있다. 이력은 재작성하지 않았고, 이 파일은 그 값을 반복하지 않는다.
+- 커밋되는 `apps/worker/wrangler.jsonc`의 production `database_id`는 로컬 placeholder `00000000-0000-4000-8000-000000000001`이다. 원격 id는 gitignore된 `apps/worker/wrangler.production.local.jsonc`에만 있다. 저장소 이력은 다시 써서 그 운영 값이 이 커밋들에 없다. 예전 clone은 pull로 잇지 않고 새 이력으로 맞춘다.
 - `node:sqlite`는 아직 릴리스 후보다. 로컬 데이터베이스가 이 API를 쓴다.
 
 공개 회원가입, 웹 대시보드, WebSocket, R2, 외부 요약 모델은 이 버전의 범위 밖이다.
@@ -183,7 +183,7 @@ Checked against the machines and the suite:
 | Full suite while the logon task held the mutex | 95 passed, 1 failed on the mutex. Task left running. |
 | 2026-12-12 closeout `npm test` | Build, typecheck, and lint passed. 95 passed. The mutex test failed because the first process did not print `acquired` within 8 seconds. The task was not stopped. |
 | 2026-12-12 closeout `npm audit` | 0 vulnerabilities after the pins named above. |
-| Committed production `database_id` | Local placeholder only. The remote id is in the gitignored local Wrangler file. Ancestor commits still hold the operational host and identifiers. |
+| Committed production `database_id` | Local placeholder only. The remote id is in the gitignored local Wrangler file. History was rewritten, so old clones must be replaced. |
 | Both logon tasks registered | Done. Removal was not run. |
 
 Open in the same review:
@@ -338,7 +338,7 @@ Hook 프로세스와 MCP 프로세스는 Windows 사용자 권한으로 돈다. 
 | 로그온 작업이 mutex를 잡은 상태의 전체 스위트 | 95 통과, mutex에서 1 실패. 작업은 유지. |
 | 2026-12-12 마감 `npm test` | 빌드, 타입 검사, lint 통과. 95 통과. mutex 테스트는 첫 프로세스가 8초 안에 `acquired`를 출력하지 않아 실패. 작업은 멈추지 않음. |
 | 2026-12-12 마감 `npm audit` | 위에 적은 고정 뒤 취약점 0건. |
-| 커밋된 production `database_id` | 로컬 placeholder만. 원격 id는 gitignore된 로컬 Wrangler 파일. 조상 커밋에는 운영 호스트와 식별자가 남음. |
+| 커밋된 production `database_id` | 로컬 placeholder만. 원격 id는 gitignore된 로컬 Wrangler 파일. 이력은 다시 썼고, 예전 clone은 새 이력으로 맞춘다. |
 | 두 PC의 로그온 작업 등록 | 완료. 제거는 실행하지 않았다. |
 
 같은 검토에서 열린 항목:
